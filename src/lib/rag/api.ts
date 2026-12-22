@@ -1,0 +1,69 @@
+// Pedidos al backend del RAG (backend/). La identidad va en la cookie de sesión.
+
+export type Parte = { texto: string; pagina?: number; seccion?: string };
+
+export type DocIndexado = {
+  drive_id: string;
+  nombre: string;
+  modificado_en: string;
+  estado: 'pendiente' | 'listo' | 'sin_texto' | 'error';
+  paginas_sin_texto: number;
+  // Tiene una versión nueva a medio hacer.
+  indexando: boolean;
+  // false si se indexó con otro modelo u otra forma de partir el texto: hay que rehacerlo.
+  receta_actual: boolean;
+  // Drive dijo una vez que no existe.
+  dudoso: boolean;
+};
+
+export class RagError extends Error {
+  constructor(
+    public codigo: string,
+    public status: number,
+    public datos: { reintentar_en?: number; diaria?: boolean } = {},
+  ) {
+    super(`RAG: ${codigo}`);
+  }
+}
+
+// Vercel no acepta pedidos de más de 4,5 MB.
+export const MAX_BYTES = 4_000_000;
+
+async function pedir<T>(ruta: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/rag/${ruta}`, {
+      method,
+      signal,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new RagError('sin_conexion', 0);
+  }
+  const j = await r.json().catch(() => null);
+  // Si el backend está caído puede contestar otra cosa que no es JSON.
+  if (!r.ok || !j) throw new RagError(j?.error ?? (r.status === 413 ? 'muy_grande' : 'no_disponible'), r.status, j ?? {});
+  return j;
+}
+
+export type DatosDoc = { materia_id: string; materia: string; nombre: string; modificado_en: string; partes: Parte[] };
+
+export const aceptar = (version: number) => pedir('consentimiento', 'PUT', { version });
+export const estado = () => pedir<{ consentimiento: boolean; consentimiento_version: number; materias: unknown[] }>('estado');
+export const borrarIndice = () => pedir('indice', 'DELETE');
+export const borrarMateria = (id: string) => pedir(`materias/${encodeURIComponent(id)}`, 'DELETE');
+
+export const documentos = async (materiaId: string, signal?: AbortSignal) =>
+  (await pedir<{ documentos: DocIndexado[] }>(`documentos?materia_id=${encodeURIComponent(materiaId)}`, 'GET', undefined, signal)).documentos;
+
+export const guardar = (id: string, d: DatosDoc, signal?: AbortSignal) =>
+  pedir<{ estado: DocIndexado['estado']; fragmentos: number; pendientes: number }>(`documentos/${encodeURIComponent(id)}`, 'PUT', d, signal);
+
+export const indexar = (materiaId: string, signal?: AbortSignal) =>
+  pedir<{ hechos: number; pendientes: number }>('indexar', 'POST', { materia_id: materiaId }, signal);
+
+export const faltantes = (f: { en_papelera: string[]; no_encontrados: string[]; encontrados: string[] }, signal?: AbortSignal) =>
+  pedir<{ borrados: number; por_confirmar: number }>('faltantes', 'POST', f, signal);
