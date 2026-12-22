@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citadas, lugar, numerar, partir, type Fuente } from './citas';
+import { citadas, lugar, numerar, partir, sinExtension, type Fuente } from './citas';
 
 const fuente = (texto: string, extra: Partial<Fuente> = {}): Fuente => ({
   drive_id: 'a', nombre: 'a.pdf', materia: 'M', pagina_desde: 1, pagina_hasta: 1, seccion: null, texto, ...extra,
@@ -30,5 +30,9 @@ describe('citas', () => {
     expect(lugar(fuente('', { pagina_hasta: 3 }))).toBe('págs. 1 a 3');
     expect(lugar(fuente('', { pagina_desde: null, pagina_hasta: null, seccion: 'Pilas' }))).toBe('Pilas');
     expect(lugar(fuente('', { pagina_desde: null, pagina_hasta: null }))).toBe('');
+  });
+
+  it('saca la extensión, pero no el número de un título', () => {
+    expect(['Clase 1.pdf', 'Marketing 5.0_', 'Clase 2.1', 'notas'].map(sinExtension)).toEqual(['Clase 1', 'Marketing 5.0_', 'Clase 2.1', 'notas']);
   });
 });

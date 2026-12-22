@@ -22,6 +22,9 @@ export function lugar(f: Fuente) {
   return f.seccion ?? '';
 }
 
+// "Marketing 5.0_" no tiene extensión: lo que sigue al punto tiene que empezar con una letra.
+export const sinExtension = (nombre: string) => nombre.replace(/^(.+)\.[a-z][a-z0-9]{1,9}$/i, '$1');
+
 // [F1], [F1, F2], (F3)... con el espacio de adelante, para que al sacarla no quede "texto ."
 const CITA = /\s*[[(]\s*(F\d+(?:\s*[,;y]\s*F?\d+)*)\s*[\])]/g;
 

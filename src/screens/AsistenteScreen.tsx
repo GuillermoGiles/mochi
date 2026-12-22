@@ -3,11 +3,10 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Close, Plus } from '../components/icons';
 import { Button, Spinner } from '../components/ui';
 import { notifyChanged, useFacu } from '../lib/context';
-import { baseName } from '../lib/files';
 import { CHANGES, IaError, activity, ask, contexto, describe, runTool, type Call, type Content } from '../lib/ia';
 import { RAG } from '../lib/rag/activo';
 import { BUSCAR, buscarEnApuntes, preparar, recordarBuscador } from '../lib/rag/asistente';
-import { citadas, lugar, partir, type Fuente } from '../lib/rag/citas';
+import { citadas, lugar, partir, sinExtension, type Fuente } from '../lib/rag/citas';
 import { getLastMateria, openFileAt } from '../lib/router';
 
 type Item =
@@ -320,7 +319,7 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
 function ConCitas({ text, sinCitas, abrir }: { text: string; sinCitas?: boolean; abrir: (f: Fuente) => void }) {
   const { fuentes } = memory;
   const usadas = citadas(text, fuentes.length);
-  const donde = (f: Fuente) => [baseName(f.nombre), lugar(f)].filter(Boolean).join(', ');
+  const donde = (f: Fuente) => [sinExtension(f.nombre), lugar(f)].filter(Boolean).join(', ');
   const citar = (s: string) =>
     partir(s, fuentes.length).map((t, i) =>
       'texto' in t ? (
@@ -409,13 +408,16 @@ function Md({ text, citar }: { text: string; citar?: (s: string) => ReactNode })
 }
 
 function inline(s: string, citar: (s: string) => ReactNode = (x) => x): ReactNode {
-  return s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
+  // La cursiva pide los asteriscos pegados al texto: "2 * 3 * 4" y "2*3*4" quedan igual.
+  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^\s*](?:[^*]*[^\s*])?\*(?!\w))/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**') ? (
       <strong key={i}>{citar(part.slice(2, -2))}</strong>
     ) : part.startsWith('`') && part.endsWith('`') ? (
       <code key={i} className="px-1 rounded bg-sunken text-[0.9em]">
         {part.slice(1, -1)}
       </code>
+    ) : part.length > 2 && part.startsWith('*') && part.endsWith('*') ? (
+      <em key={i}>{citar(part.slice(1, -1))}</em>
     ) : (
       <Fragment key={i}>{citar(part)}</Fragment>
     ),
