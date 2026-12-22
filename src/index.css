@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* El backend del RAG es Python y SQL: sin esto, Tailwind toma palabras de ahí como clases. */
+@source not '../backend';
 
 @theme inline {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;

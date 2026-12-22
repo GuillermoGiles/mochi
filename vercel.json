@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/rag/:path*",
+      "destination": "/api/rag"
+    },
+    {
       "source": "/.well-known/oauth-authorization-server",
       "destination": "/api/wk-as"
     },
@@ -31,6 +35,10 @@
   "functions": {
     "api/[action].ts": {
       "maxDuration": 60
+    },
+    "api/rag.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{node_modules/**,src/**,public/**,dist/**,docs/**,extension/**,backend/tests/**}"
     }
   }
 }

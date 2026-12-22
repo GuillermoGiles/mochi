@@ -12,7 +12,8 @@ function apiDev(): Plugin {
         // Igual que las redirecciones de vercel.json para el conector de Claude.
         if (req.url?.startsWith('/.well-known/oauth-authorization-server')) req.url = '/api/wk-as';
         if (req.url?.startsWith('/.well-known/oauth-protected-resource')) req.url = '/api/wk-pr';
-        if (!req.url?.startsWith('/api/')) return next();
+        // El RAG es otro servidor (Python): lo atiende el proxy de más abajo.
+        if (!req.url?.startsWith('/api/') || req.url.startsWith('/api/rag/')) return next();
         try {
           const mod = await server.ssrLoadModule('/api/[action].ts');
           const headers = new Headers();
@@ -42,6 +43,7 @@ function apiDev(): Plugin {
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
   return {
+    server: { proxy: { '/api/rag/': 'http://127.0.0.1:8000' } },
     plugins: [
       react(),
       tailwindcss(),
