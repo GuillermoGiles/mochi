@@ -68,3 +68,8 @@ def test_errores(gemini, status, cuerpo, codigo):
     with pytest.raises(embeddings.GeminiError) as e:
         embeddings.de_documentos([("", "x")])
     assert e.value.codigo == codigo and "clave-secreta" not in str(e.value)
+
+
+def test_formato_de_la_pregunta(gemini):
+    assert len(embeddings.de_pregunta("¿qué es?")) == 768
+    assert gemini["pedidos"][0][2]["requests"][0]["content"]["parts"] == [{"text": "task: search result | query: ¿qué es?"}]

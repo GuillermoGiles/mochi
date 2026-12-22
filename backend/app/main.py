@@ -11,15 +11,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from . import buscar, ingesta
 from .acceso import Usuario
 from .config import CONSENTIMIENTO_VERSION, FaltaConfigurar, activo
 from .db import como
-from .embeddings import GeminiError
-from .ingesta import rutas
+from .embeddings import Cuota, GeminiError
 
 log = logging.getLogger("rag")
 app = FastAPI(title="Mochi RAG", docs_url=None, redoc_url=None, openapi_url=None)
-app.include_router(rutas)
+app.include_router(ingesta.rutas)
+app.include_router(buscar.rutas)
 
 
 @app.exception_handler(HTTPException)
@@ -34,6 +35,11 @@ def error_base(_: Request, e: Exception):
     # Solo el tipo de error: el mensaje puede traer datos de la conexión o texto de los apuntes.
     log.error("RAG no disponible: %s %s", type(e).__name__, getattr(e, "sqlstate", None) or "")
     return JSONResponse({"error": "no_disponible"}, 503, headers={"Cache-Control": "no-store"})
+
+
+@app.exception_handler(Cuota)
+def error_cuota(_: Request, e: Cuota):
+    return JSONResponse({"error": "cuota", "reintentar_en": e.segundos, "diaria": e.diaria}, 429)
 
 
 @app.exception_handler(GeminiError)

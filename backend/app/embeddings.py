@@ -42,7 +42,12 @@ def de_documentos(fragmentos: list[tuple[str, str]]) -> list[list[float]]:
     return _pedir([f"title: {titulo or 'none'} | text: {texto}" for titulo, texto in fragmentos])
 
 
-def _pedir(textos: list[str]) -> list[list[float]]:
+def de_pregunta(pregunta: str) -> list[float]:
+    # Alguien está esperando la respuesta: si Gemini tarda, conviene seguir sin vectores.
+    return _pedir([f"task: search result | query: {pregunta}"], espera=8)[0]
+
+
+def _pedir(textos: list[str], espera: int = 45) -> list[list[float]]:
     nombre = modelo()
     if nombre == PRUEBA:
         return [_de_prueba(t) for t in textos]
@@ -63,7 +68,7 @@ def _pedir(textos: list[str]) -> list[list[float]]:
         {"Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY")},
     )
     try:
-        with urllib.request.urlopen(pedido, timeout=45) as r:
+        with urllib.request.urlopen(pedido, timeout=espera) as r:
             vectores = [e["values"] for e in json.load(r)["embeddings"]]
     except urllib.error.HTTPError as e:
         raise _error(e.code, e.read()) from None

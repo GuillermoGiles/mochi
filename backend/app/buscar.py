@@ -1,0 +1,120 @@
+"""Búsqueda híbrida: por significado (vectores) y por palabras (full-text), combinadas con RRF."""
+
+import logging
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field, field_validator
+
+from . import embeddings
+from .acceso import Usuario, exigir_consentimiento
+from .config import FaltaConfigurar
+from .db import como
+from .ingesta import IdDrive, receta
+
+log = logging.getLogger("rag")
+rutas = APIRouter(prefix="/api/rag")
+
+# Cuántos aporta cada búsqueda antes de combinarlas.
+CANDIDATOS = 50
+# Constante de RRF: 60 es la del trabajo original (Cormack y otros, 2009). Cuanto más grande, menos
+# diferencia hay entre salir primero y salir décimo.
+K = 60
+
+
+class Pregunta(BaseModel):
+    pregunta: str = Field(max_length=1000)
+    materia_id: IdDrive | None = None
+    # Los modos sueltos son para comparar en la evaluación.
+    modo: Literal["hibrida", "vectorial", "texto"] = "hibrida"
+    limite: int = Field(8, ge=1, le=20)
+
+    @field_validator("pregunta")
+    @classmethod
+    def con_contenido(cls, v: str) -> str:
+        v = v.replace("\x00", "").strip()
+        if not v:
+            raise ValueError("vacía")
+        return v
+
+
+# Cada búsqueda ordena por su cuenta y RRF suma 1 / (K + puesto). Se usan los puestos y no los puntajes
+# porque la distancia entre vectores y el puntaje de texto están en escalas que no se pueden comparar.
+# Los vectores se comparan solo si son del mismo modelo; las palabras sirven siempre.
+CONSULTA = """
+with visibles as materialized (
+  select f.id, f.documento_id, f.embedding, f.busqueda, d.receta
+  from rag.fragmentos f join rag.documentos d on d.id = f.documento_id and d.hash = f.hash
+  where %(materia)s::text is null or d.materia_id = %(materia)s
+), por_vector as (
+  select id, row_number() over (order by distancia, id) as puesto, 1 - distancia as similitud
+  from (
+    select id, embedding operator(extensions.<=>) %(vector)s::extensions.vector as distancia
+    from visibles where %(vector)s::text is not null and receta = %(receta)s
+    order by distancia, id limit %(candidatos)s
+  ) v
+), por_texto as (
+  select id, row_number() over (order by puntaje desc, id) as puesto
+  from (
+    select id, ts_rank(busqueda, q) as puntaje
+    from visibles, rag.consulta(%(palabras)s) q where busqueda @@ q
+    order by puntaje desc, id limit %(candidatos)s
+  ) t
+), mejores as (
+  select id, v.puesto as puesto_v, v.similitud, t.puesto as puesto_t,
+         coalesce(1.0 / (%(k)s + v.puesto), 0) + coalesce(1.0 / (%(k)s + t.puesto), 0) as puntaje
+  from por_vector v full join por_texto t using (id)
+  order by puntaje desc, puesto_v nulls last, id limit %(limite)s
+)
+-- El "lateral ... limit 1" obliga a ir a buscar cada fragmento por su id. Con un join común, Postgres
+-- recorría todos los fragmentos de la persona por cada resultado.
+select f.drive_id, f.nombre, f.materia_id, f.materia, f.pagina_desde, f.pagina_hasta, f.seccion, f.texto,
+       m.puesto_v, m.similitud, m.puesto_t, m.puntaje
+from mejores m cross join lateral (
+  select d.drive_id, d.nombre, d.materia_id, d.materia, f.pagina_desde, f.pagina_hasta, f.seccion, f.texto
+  from rag.fragmentos f join rag.documentos d on d.id = f.documento_id where f.id = m.id limit 1
+) f
+order by m.puntaje desc, m.puesto_v nulls last, m.id
+"""
+
+CAMPOS = (
+    "drive_id", "nombre", "materia_id", "materia", "pagina_desde", "pagina_hasta", "seccion", "texto",
+    "puesto_vectorial", "similitud", "puesto_texto", "puntaje",
+)
+
+
+@rutas.post("/buscar")
+def buscar(p: Pregunta, u: Usuario):
+    """Los fragmentos más parecidos a la pregunta. Es POST para que la pregunta no quede en los logs de URLs."""
+    with como(u) as db:
+        exigir_consentimiento(db)
+        hay = db.execute(
+            "select exists (select from rag.documentos where hash is not null and (%(m)s::text is null or materia_id = %(m)s))",
+            {"m": p.materia_id},
+        ).fetchone()[0]
+    if not hay:
+        return {"resultados": [], "solo_texto": False, "indexado": False}
+
+    vector = None
+    if p.modo != "texto":
+        try:
+            vector = str(embeddings.de_pregunta(p.pregunta))
+        except (embeddings.Cuota, embeddings.GeminiError, FaltaConfigurar) as e:
+            if p.modo == "vectorial":
+                raise
+            # Sin Gemini se busca igual, solo por palabras.
+            log.warning("Búsqueda solo por texto: %s", type(e).__name__)
+
+    with como(u) as db:
+        filas = db.execute(
+            CONSULTA,
+            {
+                "materia": p.materia_id, "vector": vector, "receta": receta(), "k": K,
+                "palabras": "" if p.modo == "vectorial" else p.pregunta,
+                "candidatos": CANDIDATOS, "limite": p.limite,
+            },
+        ).fetchall()
+    resultados = [dict(zip(CAMPOS, f)) for f in filas]
+    for r in resultados:
+        r["puntaje"] = float(r["puntaje"])
+    return {"resultados": resultados, "solo_texto": p.modo == "hibrida" and vector is None, "indexado": True}

@@ -5,7 +5,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
 from fastapi import Path as Ruta
-from fastapi.responses import JSONResponse
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
@@ -180,10 +179,7 @@ def indexar(p: Indexar, u: Usuario):
         return {"hechos": 0, "pendientes": 0}
 
     # Fuera de la transacción: no se deja la base ocupada mientras responde Gemini.
-    try:
-        vectores = embeddings.de_documentos([(" - ".join(filter(None, (n, s))), t) for _, _, n, s, t in filas])
-    except embeddings.Cuota as c:
-        return JSONResponse({"error": "cuota", "reintentar_en": c.segundos, "diaria": c.diaria}, 429)
+    vectores = embeddings.de_documentos([(" - ".join(filter(None, (n, s))), t) for _, _, n, s, t in filas])
 
     with como(u) as db:
         docs = sorted({doc for _, doc, *_ in filas})
