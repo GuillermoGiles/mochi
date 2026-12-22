@@ -45,7 +45,7 @@ qué hay indexado.
 ### Probar la app
 
 Con la sesión iniciada, abrí http://localhost:5173/?demo, que trae apuntes inventados. En **Vos → Buscador
-de apuntes**, activalo y agregá Desarrollo de Software y elegí qué archivos entran. Después preguntale a Mochi "¿Qué es una clave
+de apuntes**, activalo, agregá Desarrollo de Software y elegí qué archivos entran. Después preguntale a Mochi "¿Qué es una clave
 foránea?": tiene que responder con una cita que abre el PDF en la página. El chat necesita
 `GEMINI_API_KEY`; con `RAG_MODELO=prueba`, los vectores no.
 
@@ -172,9 +172,11 @@ borrar el índice antes.
 
 - **Una herramienta más**: `buscar_en_apuntes` se suma a las de siempre, solo si el RAG está encendido y la
   persona tiene algo indexado. Con el RAG apagado, Gemini recibe exactamente lo mismo que antes (hay un test).
+- **Que la elija**: la primera versión perdía contra `buscar_archivos`, que también decía buscar por contenido, y
+  la respuesta salía sin citas. Con el RAG encendido, esa descripción cambia para que no compitan.
 - **Las citas las arma la app**: la IA escribe `[F1]`, y el archivo y la página salen de lo que devolvió la
   búsqueda. Un número que no existe se borra, así que no puede inventar una fuente. Sí puede citar un
-  fragmento que no dice lo que afirma: eso se mide en la evaluación.
+  fragmento que no dice lo que afirma: eso todavía no se mide.
 - **Sin evidencia**: tiene la instrucción de decir que no está en los apuntes. Además, si buscó y no citó
   nada, la app lo aclara abajo de la respuesta.
 - **Si algo falla**, sigue con las herramientas de siempre y avisa una vez. Consultar si el RAG está
@@ -189,7 +191,7 @@ borrar el índice antes.
   de la respuesta ni si las citas la respaldan.
 - **El acierto se define por una frase del apunte**, no por el número de fragmento: así el mismo set sirve
   para comparar formas de partir los textos. Antes de medir, controla que cada frase esté en el índice.
-- **Las preguntas se fijaron antes de correr la primera medición** y no se tocan según el resultado. Hay 12
+- **Las preguntas se fijaron antes de correr la primera medición** y no se tocan según el resultado. En la demo hay 12
   con los términos del apunte, 12 con otras palabras y 6 que no tienen respuesta. Las que no tienen no entran
   en recall ni MRR: para esas se compara la similitud del mejor resultado.
 - **Límites de la demo**: son 22 fragmentos, así que elegir 5 es fácil. Además, los apuntes y las preguntas
