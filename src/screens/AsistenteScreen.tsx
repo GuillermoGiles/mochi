@@ -6,7 +6,7 @@ import { notifyChanged, useFacu } from '../lib/context';
 import { baseName } from '../lib/files';
 import { CHANGES, IaError, activity, ask, contexto, describe, runTool, type Call, type Content } from '../lib/ia';
 import { RAG } from '../lib/rag/activo';
-import { BUSCAR, buscarEnApuntes, preparar } from '../lib/rag/asistente';
+import { BUSCAR, buscarEnApuntes, preparar, recordarBuscador } from '../lib/rag/asistente';
 import { citadas, lugar, partir, type Fuente } from '../lib/rag/citas';
 import { getLastMateria, openFileAt } from '../lib/router';
 
@@ -72,6 +72,7 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
     const contents = [...memory.contents, { role: 'user' as const, parts: [{ text: q }] }];
     let changed = false;
     let busco = false;
+    let usoBuscador = false;
     // Un aviso discreto, una sola vez por charla.
     const avisar = (t?: string) => {
       if (!t || memory.aviso === t) return;
@@ -118,6 +119,7 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
             const x = await buscarEnApuntes(call, memory.fuentes);
             response = x.respuesta;
             busco = x.ok;
+            usoBuscador = true;
             patchLast((it) => (it.kind === 'activity' ? { ...it, done: true } : it));
             avisar(x.aviso);
           } else {
@@ -126,6 +128,7 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
             add({ kind: 'activity', text: activity(call), done: false });
             try {
               response = await runTool(tree, call);
+              if (RAG && rag?.usar && !usoBuscador) response = recordarBuscador(call.name, response);
             } catch (e) {
               response = { error: (e as Error).message };
             }

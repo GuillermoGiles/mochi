@@ -51,6 +51,12 @@ export async function preparar(): Promise<Preparado> {
   };
 }
 
+// Si para responder arrancó por los archivos, se le recuerda que está el buscador.
+export const recordarBuscador = (nombre: string, respuesta: unknown) =>
+  nombre === 'buscar_archivos' && respuesta && typeof respuesta === 'object'
+    ? { ...respuesta, nota: `Si la pregunta es sobre un tema y la materia está indexada, no abras el archivo: usá ${BUSCAR}, que da la página y la cita.` }
+    : respuesta;
+
 // Devuelve lo que ve la IA y, si hace falta, un aviso para la persona. No tira errores.
 export async function buscarEnApuntes(c: Call, fuentes: Fuente[]): Promise<{ ok: boolean; respuesta: unknown; aviso?: string }> {
   const pregunta = String(c.args.pregunta ?? '').slice(0, 1000);

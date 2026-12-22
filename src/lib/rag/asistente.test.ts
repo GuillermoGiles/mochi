@@ -64,4 +64,10 @@ describe('asistente con RAG', () => {
     expect(JSON.stringify(r.respuesta)).toContain('leer_archivo');
     expect(r.aviso).toBe(m.AVISO_CAIDO);
   });
+
+  it('si la IA arranca buscando archivos, le recuerda el buscador sin tocar el resultado', () => {
+    expect(m.recordarBuscador('buscar_archivos', { archivos: [1] })).toEqual({ archivos: [1], nota: expect.stringContaining('buscar_en_apuntes') });
+    const leido = { texto: 'x' };
+    expect(m.recordarBuscador('leer_archivo', leido)).toBe(leido);
+  });
 });
