@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFacu } from '../lib/context';
+import type { DFile } from '../lib/drive';
 import type { Materia } from '../lib/facu';
 import * as api from '../lib/rag/api';
 import { RagError, type Estado } from '../lib/rag/api';
 import { olvidarEstado, recordar } from '../lib/rag/asistente';
+import { listar } from '../lib/rag/drive';
+import { sePuedeLeer } from '../lib/rag/extraer';
 import { detener, indexar, mensaje, olvidar, useIndice } from '../lib/rag/indice';
 import type { Progreso, Resultado } from '../lib/rag/ingesta';
 import { Button, ConfirmModal, Menu, Modal, Spinner, useToast } from './ui';
@@ -20,6 +23,7 @@ export default function RagAjustes() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [falla, setFalla] = useState<'oculto' | 'caido' | null>(null);
   const [modal, setModal] = useState<'permiso' | 'borrar' | null>(null);
+  const [elegir, setElegir] = useState<Materia | null>(null);
   const [todas, setTodas] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -108,11 +112,19 @@ export default function RagAjustes() {
                         </Button>
                       )
                     ) : (
-                      <Button variant="ghost" className="text-sm px-3" onClick={() => indexar(m)}>
+                      <Button variant="ghost" className="text-sm px-3" onClick={() => (info ? indexar(m) : setElegir(m))}>
                         {info ? 'Actualizar' : 'Agregar'}
                       </Button>
                     )}
-                    {info && !ocupada && <Menu label={`Opciones de ${m.name}`} items={[{ label: 'Quitar del buscador', onClick: () => quitar(m.id), danger: true }]} />}
+                    {info && !ocupada && (
+                      <Menu
+                        label={`Opciones de ${m.name}`}
+                        items={[
+                          { label: 'Elegir archivos', onClick: () => setElegir(m) },
+                          { label: 'Quitar del buscador', onClick: () => quitar(m.id), danger: true },
+                        ]}
+                      />
+                    )}
                   </li>
                 );
               })}
@@ -142,6 +154,7 @@ export default function RagAjustes() {
         )}
       </div>
 
+      {elegir && <Archivos m={elegir} onClose={() => setElegir(null)} />}
       {modal === 'permiso' && (
         <Permiso
           onClose={() => setModal(null)}
@@ -191,9 +204,9 @@ function Permiso({ onClose, onListo }: { onClose: () => void; onListo: () => Pro
             mejorar sus productos y puede haber personas que lo revisen.
           </li>
           <li>En tu Drive solo se lee: no se cambia ni se borra nada.</li>
-          <li>Podés borrar todo cuando quieras, desde acá.</li>
+          <li>Podés dejar archivos afuera, y borrar todo cuando quieras, desde acá.</li>
         </ul>
-        <p>No agregues materias con información personal, sensible o que no puedas compartir.</p>
+        <p>No agregues archivos con información personal, sensible o que no puedas compartir.</p>
         <a href="/privacidad.html" target="_blank" rel="noreferrer" className="tap inline-block text-accent font-semibold underline">
           Política de privacidad
         </a>
@@ -220,6 +233,102 @@ function Permiso({ onClose, onListo }: { onClose: () => void; onListo: () => Pro
           }}
         >
           {busy ? '…' : 'Acepto'}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+// Qué archivos de la materia entran al buscador. Lo que se destilda se borra del índice y no se vuelve a leer.
+function Archivos({ m, onClose }: { m: Materia; onClose: () => void }) {
+  const { tree } = useFacu();
+  const [archivos, setArchivos] = useState<DFile[] | null>(null);
+  const [antes, setAntes] = useState<Set<string>>(new Set());
+  const [afuera, setAfuera] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let vigente = true;
+    Promise.all([listar(m), api.documentos(m.id)]).then(
+      ([fs, { excluidos }]) => {
+        if (!vigente) return;
+        setArchivos(fs.filter(sePuedeLeer).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })));
+        setAntes(new Set(excluidos));
+        setAfuera(new Set(excluidos));
+      },
+      (e) => vigente && setError(mensaje(e)),
+    );
+    return () => void (vigente = false);
+  }, [m]);
+
+  const elegidos = archivos?.filter((f) => !afuera.has(f.id)).length ?? 0;
+  const alternar = (id: string) =>
+    setAfuera((x) => {
+      const y = new Set(x);
+      if (!y.delete(id)) y.add(id);
+      return y;
+    });
+
+  async function guardar() {
+    setBusy(true);
+    setError('');
+    try {
+      const ids = archivos!.map((f) => f.id);
+      const excluir = ids.filter((id) => afuera.has(id) && !antes.has(id));
+      const incluir = ids.filter((id) => !afuera.has(id) && antes.has(id));
+      // Primero se guarda qué queda afuera: si esto falla, no se manda ningún archivo.
+      if (excluir.length || incluir.length) await api.excluir({ excluir, incluir });
+      indexar(m);
+      onClose();
+    } catch (e) {
+      setError(mensaje(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={m.name} onClose={onClose}>
+      <p className="text-[15px] text-muted">
+        Destildá lo que tenga datos de otras personas o no quieras guardar. Los archivos que subas más adelante entran al tocar Actualizar.
+      </p>
+      {!archivos && !error && <Spinner className="mx-auto my-8" />}
+      {archivos && !archivos.length && <p className="my-6 text-[15px]">No hay archivos que se puedan leer.</p>}
+      {!!archivos?.length && (
+        <>
+          <button
+            className="tap mt-3 text-sm font-semibold text-accent"
+            onClick={() => setAfuera(new Set([...afuera].filter((id) => !archivos.some((f) => f.id === id)).concat(elegidos ? archivos.map((f) => f.id) : [])))}
+          >
+            {elegidos ? 'Destildar todos' : 'Tildar todos'}
+          </button>
+          <ul className="mt-1 max-h-[42dvh] overflow-y-auto overscroll-contain divide-y divide-line">
+            {archivos.map((f) => {
+              // La carpeta distingue los que se llaman igual.
+              const carpeta = f.parents?.map((p) => (p === m.id ? '' : tree.folders.get(p)?.name)).find(Boolean);
+              return (
+                <li key={f.id}>
+                  <label className="flex items-center gap-3 py-2.5 cursor-pointer">
+                    <input type="checkbox" className="size-5 shrink-0 accent-[var(--accent)]" checked={!afuera.has(f.id)} onChange={() => alternar(f.id)} />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] break-words">{f.name}</span>
+                      {carpeta && <span className="block text-sm text-muted truncate">{carpeta}</span>}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-sm text-muted">Esto vale para el buscador. Si le pedís a Mochi que lea un archivo puntual, igual se manda a Gemini, como siempre.</p>
+        </>
+      )}
+      {error && <p className="text-danger mt-3 text-[15px]">{error}</p>}
+      <div className="flex gap-3 mt-5">
+        <Button className="flex-1" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button variant="primary" className="flex-1" disabled={busy || !archivos?.length} onClick={guardar}>
+          {busy ? '…' : `Guardar (${elegidos})`}
         </Button>
       </div>
     </Modal>
@@ -265,7 +374,7 @@ function Detalle({ info, r }: { info?: Estado['materias'][number]; r?: Resultado
     info?.sin_texto && cuantos(info.sin_texto, 'escaneado', 'escaneados'),
     info?.indexando && `${info.indexando} sin terminar`,
   ].filter(Boolean);
-  const omitidos = r ? r.escaneados.length + r.incompletos.length + r.noSoportados.length + r.conError.length : 0;
+  const omitidos = r ? r.escaneados.length + r.incompletos.length + r.noSoportados.length + r.excluidos.length + r.conError.length : 0;
   return (
     <>
       <p>{partes.join(' · ')}</p>
@@ -273,6 +382,7 @@ function Detalle({ info, r }: { info?: Estado['materias'][number]; r?: Resultado
       {r && omitidos > 0 && (
         <details>
           <summary className="cursor-pointer underline">Qué quedó afuera</summary>
+          {nombres('Los dejaste afuera', r.excluidos)}
           {nombres('Escaneados, sin texto para buscar', r.escaneados)}
           {nombres('Con páginas escaneadas', r.incompletos.map((x) => `${x.nombre} (${x.paginas})`))}
           {nombres('Tipos de archivo que no se pueden leer', r.noSoportados)}

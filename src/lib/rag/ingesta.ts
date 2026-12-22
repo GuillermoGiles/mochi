@@ -27,6 +27,7 @@ export type Resultado = {
   // PDF con texto pero con algunas páginas escaneadas.
   incompletos: { nombre: string; paginas: number }[];
   noSoportados: string[];
+  excluidos: string[];
   conError: { nombre: string; motivo: string }[];
 };
 
@@ -53,15 +54,17 @@ type Opciones = { avisar?: (p: Progreso) => void; signal?: AbortSignal };
 export async function indexarMateria(m: Materia, { avisar = () => {}, signal }: Opciones = {}): Promise<Resultado> {
   const r: Resultado = {
     estado: 'listo', leidos: 0, sinCambios: 0, borrados: 0, porConfirmar: 0,
-    escaneados: [], incompletos: [], noSoportados: [], conError: [],
+    escaneados: [], incompletos: [], noSoportados: [], excluidos: [], conError: [],
   };
   avisar({ paso: 'revisando' });
   // Si cualquiera de las dos falla se corta acá, sin haber tocado nada.
-  const [archivos, docs] = await Promise.all([drive.listar(m), api.documentos(m.id, signal)]);
+  const [archivos, { documentos: docs, excluidos }] = await Promise.all([drive.listar(m), api.documentos(m.id, signal)]);
   const indexados = new Map(docs.map((d) => [d.drive_id, d]));
 
-  const legibles = archivos.filter(sePuedeLeer);
-  r.noSoportados = archivos.filter((f) => !sePuedeLeer(f)).map((f) => f.name);
+  const afuera = new Set(excluidos);
+  const legibles = archivos.filter((f) => sePuedeLeer(f) && !afuera.has(f.id));
+  r.excluidos = archivos.filter((f) => afuera.has(f.id)).map((f) => f.name);
+  r.noSoportados = archivos.filter((f) => !sePuedeLeer(f) && !afuera.has(f.id)).map((f) => f.name);
   await sacarBorrados(archivos, docs, r, signal);
 
   const cambiados = legibles.filter((f) => !alDia(f, indexados.get(f.id)));
@@ -77,6 +80,11 @@ export async function indexarMateria(m: Materia, { avisar = () => {}, signal }: 
       await conReintentos(() => api.guardar(f.id, datos, signal), signal);
       r.leidos++;
     } catch (e) {
+      // Se dejó afuera desde otro lado mientras tanto.
+      if (e instanceof RagError && e.codigo === 'excluido') {
+        r.excluidos.push(f.name);
+        continue;
+      }
       // Un archivo roto o con contraseña no frena al resto. Sin sesión o sin backend, no tiene sentido seguir.
       if (signal?.aborted || e instanceof AuthError || (e instanceof RagError && !['datos_invalidos', 'muy_grande'].includes(e.codigo))) throw e;
       r.conError.push({ nombre: f.name, motivo: e instanceof Error ? e.message : String(e) });
@@ -84,7 +92,7 @@ export async function indexarMateria(m: Materia, { avisar = () => {}, signal }: 
   }
 
   await completarVectores(m, r, avisar, signal);
-  for (const d of await api.documentos(m.id, signal)) {
+  for (const d of (await api.documentos(m.id, signal)).documentos) {
     if (d.estado === 'sin_texto') r.escaneados.push(d.nombre);
     else if (d.paginas_sin_texto) r.incompletos.push({ nombre: d.nombre, paginas: d.paginas_sin_texto });
   }

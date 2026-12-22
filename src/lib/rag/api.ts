@@ -61,8 +61,11 @@ export const estado = (signal?: AbortSignal) => pedir<Estado>('estado', 'GET', u
 export const borrarIndice = () => pedir('indice', 'DELETE');
 export const borrarMateria = (id: string) => pedir(`materias/${encodeURIComponent(id)}`, 'DELETE');
 
-export const documentos = async (materiaId: string, signal?: AbortSignal) =>
-  (await pedir<{ documentos: DocIndexado[] }>(`documentos?materia_id=${encodeURIComponent(materiaId)}`, 'GET', undefined, signal)).documentos;
+// excluidos: ids de los archivos que se dejaron afuera, de todas las materias.
+export const documentos = (materiaId: string, signal?: AbortSignal) =>
+  pedir<{ documentos: DocIndexado[]; excluidos: string[] }>(`documentos?materia_id=${encodeURIComponent(materiaId)}`, 'GET', undefined, signal);
+
+export const excluir = (x: { excluir: string[]; incluir: string[] }) => pedir<{ borrados: number }>('excluidos', 'POST', x);
 
 export const guardar = (id: string, d: DatosDoc, signal?: AbortSignal) =>
   pedir<{ estado: DocIndexado['estado']; fragmentos: number; pendientes: number }>(`documentos/${encodeURIComponent(id)}`, 'PUT', d, signal);

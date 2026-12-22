@@ -11,6 +11,7 @@ let pedidos: string[];
 let borrado: { en_papelera: string[]; no_encontrados: string[]; encontrados: string[] } | null;
 let falla: (metodo: string, url: URL) => Response | undefined;
 let pendientes: number;
+let excluidos: string[];
 
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status });
 const materia = { id: 'm1', name: 'Bases', folders: [] } as unknown as Materia;
@@ -34,7 +35,7 @@ async function servidor(entrada: string, init: RequestInit = {}) {
   const [, , , recurso, id] = url.pathname.split('/');
   const body = init.body ? JSON.parse(init.body as string) : null;
   if (recurso === 'documentos' && metodo === 'GET')
-    return json({ documentos: [...docs].map(([drive_id, d]) => ({ drive_id, ...d, paginas_sin_texto: 0, receta_actual: true })) });
+    return json({ documentos: [...docs].map(([drive_id, d]) => ({ drive_id, ...d, paginas_sin_texto: 0, receta_actual: true })), excluidos });
   if (recurso === 'documentos') {
     docs.set(id, { nombre: body.nombre, modificado_en: body.modificado_en, estado: 'pendiente', indexando: true, dudoso: false });
     pendientes++;
@@ -66,6 +67,7 @@ beforeEach(async () => {
   pedidos = [];
   borrado = null;
   pendientes = 0;
+  excluidos = [];
   falla = () => undefined;
   ({ indexarMateria } = await import('./ingesta'));
 });
@@ -165,6 +167,16 @@ describe('indexarMateria', () => {
     falla = (_, u) => (u.pathname.endsWith('/indexar') ? json({ error: 'cuota', reintentar_en: 60 }, 429) : undefined);
     const c = new AbortController();
     await expect(correr({ signal: c.signal, avisar: (p) => p.paso === 'esperando' && queueMicrotask(() => c.abort()) })).rejects.toThrow(/abort/i);
+  });
+
+  it('lo que se dejó afuera no se baja ni se manda', async () => {
+    archivos = [archivo('a'), archivo('b'), archivo('c')];
+    excluidos = ['b'];
+    // "c" se excluye desde otro dispositivo mientras se está indexando.
+    falla = (m, u) => (m === 'PUT' && u.pathname.endsWith('/c') ? json({ error: 'excluido' }, 409) : undefined);
+    expect(await correr()).toMatchObject({ leidos: 1, excluidos: ['b.txt', 'c.txt'], conError: [], noSoportados: [] });
+    expect(pedidos.filter((p) => p.endsWith('/b'))).toEqual([]);
+    expect([...docs.keys()]).toEqual(['a']);
   });
 
   it('nunca escribe en Drive', async () => {
