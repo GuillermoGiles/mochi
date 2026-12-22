@@ -216,9 +216,17 @@ borrar el índice antes.
 - **La híbrida perdió contra la búsqueda por significado sola.** RRF les daba el mismo peso a las dos, y la de
   palabras acepta cualquier fragmento con alguna palabra de la pregunta: si la pregunta usa otras palabras,
   mete ruido y baja al correcto. Con los términos exactos es al revés, y suma.
-- **Por eso ahora se intercalan** (3 a 1). Con los puestos de esa misma medición se espera recall@5 0,87 (20/23)
-  y recall@8 0,91 (21/23); de 1 cada 3 a 1 cada 8 da lo mismo, así que no depende de ajustar ese número. Es una
-  cuenta sobre las mismas preguntas que mostraron el problema: hay que confirmarla con otra materia.
+- **Por eso ahora se intercalan** (3 a 1). Segunda medición, mismo índice y mismas preguntas:
+
+  | Preguntas | recall@5 con RRF | recall@5 intercalada | recall@8 intercalada | MRR intercalada |
+  | --- | --- | --- | --- | --- |
+  | Todas (23) | 0,70 (16/23) | 0,91 (21/23) | 0,91 (21/23) | 0,71 |
+  | Términos del apunte (12) | 1,00 (12/12) | 1,00 (12/12) | 1,00 (12/12) | 0,85 |
+  | Otras palabras (11) | 0,36 (4/11) | 0,82 (9/11) | 0,82 (9/11) | 0,55 |
+
+  Le gana a cada búsqueda por separado en recall@5, aunque por una sola pregunta a la de significado. Con los
+  puestos de la primera medición, repartir 1 de cada 3 o 1 de cada 8 da casi lo mismo: no depende de ajustar
+  ese número. Igual, la regla se eligió mirando estas preguntas: hay que confirmarla con otra materia.
 - **Similitud del mejor resultado**: de 0,66 a 0,82 cuando la respuesta está, de 0,60 a 0,62 cuando no. No se
   superponen, pero con 6 preguntas sin respuesta es poco para fijar un corte.
 - **Límite**: son 23 preguntas de una sola materia, así que cada una mueve el recall 4 puntos.
