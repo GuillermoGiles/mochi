@@ -18,6 +18,7 @@ from .db import como
 from .embeddings import Cuota, GeminiError
 
 log = logging.getLogger("rag")
+MOTIVOS = ("not found", "password", "resolve", "refused", "timeout", "ssl", "too many", "unreachable")
 app = FastAPI(title="Mochi RAG", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(ingesta.rutas)
 app.include_router(buscar.rutas)
@@ -33,7 +34,9 @@ def error_http(_: Request, e: HTTPException):
 @app.exception_handler(FaltaConfigurar)
 def error_base(_: Request, e: Exception):
     # Solo el tipo de error: el mensaje puede traer datos de la conexión o texto de los apuntes.
-    log.error("RAG no disponible: %s %s", type(e).__name__, getattr(e, "sqlstate", None) or "")
+    # Los de conexión no traen código, así que se anota qué palabra conocida aparece.
+    motivo = getattr(e, "sqlstate", None) or next((m for m in MOTIVOS if m in str(e).lower()), "")
+    log.error("RAG no disponible: %s %s", type(e).__name__, motivo)
     return JSONResponse({"error": "no_disponible"}, 503, headers={"Cache-Control": "no-store"})
 
 

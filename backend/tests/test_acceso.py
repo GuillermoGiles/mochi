@@ -45,6 +45,7 @@ def test_base_caida_no_filtra_datos(cliente, monkeypatch, caplog):
     monkeypatch.setenv("RAG_DATABASE_URL", "postgresql://rag_app:supersecreta@localhost:1/x")
     r = cliente("ana").get("/api/rag/estado")
     assert (r.status_code, r.json()) == (503, {"error": "no_disponible"})
+    assert caplog.messages == ["RAG no disponible: OperationalError refused"]
     monkeypatch.delenv("RAG_DATABASE_URL")
     assert cliente("ana").get("/api/rag/estado").status_code == 503
     assert "supersecreta" not in caplog.text
@@ -58,10 +59,11 @@ def test_consentimiento(cliente):
     assert cliente("beto").get("/api/rag/estado").json()["consentimiento"] is False
 
 
-def test_salud_avisa_si_no_llega_a_la_base(cliente, monkeypatch):
+def test_salud_avisa_si_no_llega_a_la_base(cliente, monkeypatch, caplog):
     assert cliente().get("/api/rag/salud").json() == {"ok": True, "activo": True}
     monkeypatch.setenv("RAG_DATABASE_URL", "postgresql://rag_app:mala@localhost:1/x")
     r = cliente().get("/api/rag/salud")
     assert (r.status_code, r.json()) == (503, {"error": "no_disponible"})
+    assert caplog.messages == ["RAG no disponible: OperationalError refused"]
     monkeypatch.delenv("RAG_ACTIVO")
     assert cliente().get("/api/rag/salud").json() == {"ok": True, "activo": False}
