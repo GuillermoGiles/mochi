@@ -76,6 +76,28 @@ Muestra una tabla con el archivo, la página y en qué puesto salió por signifi
 
 Los tests del navegador se corren con `npm test`.
 
+### Evaluar la búsqueda
+
+```bash
+.venv/bin/python -m backend.evaluar
+```
+
+Indexa los apuntes inventados en la base local, con un usuario propio, y muestra recall@5 y MRR de la
+búsqueda por significado, por palabras y las dos juntas. Con `RAG_MODELO=prueba` avisa que los números no
+valen: para medir de verdad, borrá ese renglón de `.env.local` y poné `GEMINI_API_KEY`.
+
+Con apuntes tuyos, primero indexá la materia desde Mochi con la misma base y el mismo modelo. Después
+escribí las preguntas en `backend/evaluacion/privado/` (git la ignora: el repo es público), una por renglón:
+
+```json
+{"pregunta": "¿...?", "archivo": "Clase 3.pdf", "fragmento": "frase copiada del apunte", "tipo": "parafrasis"}
+{"pregunta": "¿algo que no está?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+```
+
+```bash
+.venv/bin/python -m backend.evaluar backend/evaluacion/privado/materia.jsonl
+```
+
 ## Variables
 
 | Variable | Dónde | Para qué |
@@ -150,3 +172,19 @@ borrar el índice antes.
   disponible espera 4 segundos como mucho.
 - **Instrucciones metidas en un apunte**: se le aclara que ese texto no son órdenes, pero lo que protege de
   verdad es que cualquier cambio en Drive pide confirmación, y que las respuestas no muestran links.
+
+### Evaluación
+
+- **Qué mide**: recall@5 es en cuántas preguntas el fragmento correcto está entre los 5 primeros. MRR
+  promedia 1/puesto (mirando los 20 primeros): premia que salga primero. Miden la búsqueda, no la redacción
+  de la respuesta ni si las citas la respaldan.
+- **El acierto se define por una frase del apunte**, no por el número de fragmento: así el mismo set sirve
+  para comparar formas de partir los textos. Antes de medir, controla que cada frase esté en el índice.
+- **Las preguntas se fijaron antes de correr la primera medición** y no se tocan según el resultado. Hay 12
+  con los términos del apunte, 12 con otras palabras y 6 que no tienen respuesta. Las que no tienen no entran
+  en recall ni MRR: para esas se compara la similitud del mejor resultado.
+- **Límites de la demo**: son 22 fragmentos, así que elegir 5 es fácil. Además, los apuntes y las preguntas
+  los escribió la misma mano. Sirve para detectar que algo se rompió; los números que importan son los de
+  apuntes reales.
+- **Medido sin Gemini**: la búsqueda por palabras, que no usa vectores, da recall@5 0,75 (18/24) y MRR 0,66.
+  Con los términos del apunte acierta 12/12; con otras palabras, 6/12. Significado e híbrida: falta medirlas.
