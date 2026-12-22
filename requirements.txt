@@ -1,0 +1,4 @@
+# Backend del RAG (backend/). Vercel instala esto para api/rag.py.
+fastapi==0.168.4
+psycopg[binary]==3.3.10
+cryptography==51.0.1
