@@ -4,19 +4,22 @@ Las respuestas del asistente las sigue armando /api/ia: si esto se cae, el asist
 """
 
 import logging
-from typing import Annotated
 
 import psycopg
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from .config import CONSENTIMIENTO_VERSION, FaltaConfigurar, activo, habilitado
+from .acceso import Usuario
+from .config import CONSENTIMIENTO_VERSION, FaltaConfigurar, activo
 from .db import como
-from .sesion import COOKIE, email_de_sesion, id_usuario
+from .embeddings import GeminiError
+from .ingesta import rutas
 
 log = logging.getLogger("rag")
 app = FastAPI(title="Mochi RAG", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(rutas)
 
 
 @app.exception_handler(HTTPException)
@@ -33,25 +36,23 @@ def error_base(_: Request, e: Exception):
     return JSONResponse({"error": "no_disponible"}, 503, headers={"Cache-Control": "no-store"})
 
 
+@app.exception_handler(GeminiError)
+def error_gemini(_: Request, e: GeminiError):
+    log.error("Gemini: %s", e)
+    return JSONResponse({"error": e.codigo}, 503)
+
+
+@app.exception_handler(RequestValidationError)
+def error_datos(_: Request, e: RequestValidationError):
+    # La respuesta por defecto devuelve lo que se mandó, que puede ser un apunte entero.
+    return JSONResponse({"error": "datos_invalidos"}, 422)
+
+
 @app.middleware("http")
 async def sin_cache(request: Request, call_next):
     r = await call_next(request)
     r.headers["Cache-Control"] = "no-store"
     return r
-
-
-def usuario(facu_session: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> str:
-    if not activo():
-        raise HTTPException(404, "apagado")
-    email = email_de_sesion(facu_session)
-    if not email:
-        raise HTTPException(401, "sin_sesion")
-    if not habilitado(email):
-        raise HTTPException(403, "no_habilitado")
-    return id_usuario(email)
-
-
-Usuario = Annotated[str, Depends(usuario)]
 
 
 @app.get("/api/rag/salud")
@@ -70,7 +71,7 @@ def estado(u: Usuario):
             select d.materia_id, max(d.materia), count(*),
                    count(*) filter (where d.estado = 'listo'),
                    count(*) filter (where d.estado = 'sin_texto'),
-                   count(*) filter (where d.estado = 'error')
+                   count(*) filter (where d.hash_nuevo is not null)
             from rag.documentos d group by d.materia_id order by 2
             """
         ).fetchall()
@@ -78,8 +79,8 @@ def estado(u: Usuario):
         "consentimiento": bool(fila) and fila[0] == CONSENTIMIENTO_VERSION,
         "consentimiento_version": CONSENTIMIENTO_VERSION,
         "materias": [
-            {"materia_id": m, "materia": n, "archivos": t, "listos": l, "sin_texto": s, "con_error": e}
-            for m, n, t, l, s, e in materias
+            {"materia_id": m, "materia": n, "archivos": t, "listos": l, "sin_texto": s, "indexando": i}
+            for m, n, t, l, s, i in materias
         ],
     }
 

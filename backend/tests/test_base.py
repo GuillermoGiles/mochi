@@ -98,7 +98,7 @@ def test_estado_cuenta_por_materia(cliente):
     cargar("ana@test.com")
     cargar("beto@test.com")
     assert cliente("ana").get("/api/rag/estado").json()["materias"] == [
-        {"materia_id": "m1", "materia": "Bases", "archivos": 1, "listos": 1, "sin_texto": 0, "con_error": 0}
+        {"materia_id": "m1", "materia": "Bases", "archivos": 1, "listos": 1, "sin_texto": 0, "indexando": 0}
     ]
 
 

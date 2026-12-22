@@ -42,6 +42,7 @@ def entorno(monkeypatch, admin_url):
     monkeypatch.setenv("SESSION_SECRET", "secreto-de-test")
     monkeypatch.setenv("RAG_ACTIVO", "1")
     monkeypatch.setenv("RAG_USUARIOS", "ana@test.com, beto@test.com")
+    monkeypatch.setenv("RAG_MODELO", "prueba")
     monkeypatch.setenv("RAG_DATABASE_URL", make_conninfo(admin_url, user="rag_app", password=CLAVE))
     yield
     with psycopg.connect(admin_url) as c:
