@@ -1,0 +1,87 @@
+{
+  "f0": {
+    "nombre": "UTN DS26 - C1 - Introducción.pdf",
+    "paginas": [
+      "El proceso de desarrollo\nUn proceso de software ordena las actividades para construir un sistema: relevar, diseñar, programar, probar y mantener. El modelo en cascada hace cada etapa una sola vez y recién después pasa a la siguiente. Funciona cuando se sabe de antemano todo lo que hay que hacer, pero un error de relevamiento se descubre tarde y sale caro.\nLos modelos iterativos repiten el ciclo en vueltas cortas y entregan una parte que funciona en cada una. Así el cliente corrige el rumbo temprano.",
+      "Scrum\nScrum trabaja en sprints de una a cuatro semanas. El Product Owner ordena el backlog por valor, el Scrum Master ayuda a que el equipo siga el proceso y saca los obstáculos del medio, y el equipo decide cuánto trabajo toma.\nLa daily dura quince minutos y sirve para coordinarse, no para rendirle cuentas a un jefe. En la review se muestra el producto a los interesados. En la retrospectiva el equipo conversa sobre su forma de trabajar y elige qué mejorar."
+    ]
+  },
+  "f1": {
+    "nombre": "UTN DS26 - C2 - Requerimientos.pdf",
+    "paginas": [
+      "Requerimientos: qué son\nUn requerimiento funcional describe algo que el sistema tiene que hacer: registrar un alumno, calcular un promedio, enviar un aviso. Se redacta desde el punto de vista de quien lo usa y se puede verificar con una prueba.\nUn requerimiento no funcional describe una cualidad del sistema: tiempo de respuesta, disponibilidad, seguridad, facilidad de uso. \"La búsqueda tiene que responder en menos de dos segundos\" es no funcional. \"La búsqueda tiene que ser rápida\" no sirve, porque no se puede medir.",
+      "Historias de usuario\nFormato: Como [rol] quiero [acción] para [beneficio]. Cada historia lleva criterios de aceptación, que son las condiciones que se revisan para darla por terminada.\nUna buena historia cumple INVEST: independiente, negociable, valiosa, estimable, chica y verificable. Si no entra en una iteración se divide, y si nadie sabe estimarla hace falta investigar antes."
+    ]
+  },
+  "f2": {
+    "nombre": "UTN DS26 - C3 - UML.pdf",
+    "paginas": [
+      "UML: diagrama de clases\nMuestra las clases con sus atributos y métodos, y cómo se relacionan. La asociación es una línea simple. La agregación (rombo vacío) indica que una parte puede existir sin el todo: un equipo y sus jugadores. La composición (rombo relleno) indica que la parte no tiene sentido sin el todo: una factura y sus renglones, que se eliminan junto con ella.\nLa herencia se dibuja con un triángulo vacío que apunta a la clase padre.",
+      "UML: casos de uso y secuencia\nEl diagrama de casos de uso muestra qué puede hacer cada actor con el sistema, sin decir cómo. Include marca un paso que siempre se ejecuta; extend, uno que ocurre solo bajo cierta condición.\nEl diagrama de secuencia muestra los mensajes entre objetos ordenados en el tiempo, de arriba hacia abajo. Sirve para entender un caso de uso puntual o para detectar que un objeto está haciendo demasiado."
+    ]
+  },
+  "f3": {
+    "nombre": "UTN DS26 - C4 - Patrones de Diseño.pdf",
+    "paginas": [
+      "Patrones de diseño: creacionales\nSingleton asegura que una clase tenga una sola instancia y da un punto de acceso global. Complica los tests, porque el estado queda compartido entre uno y otro.\nFactory Method deja que las subclases decidan qué objeto crear. Conviene cuando el código que usa el objeto no tendría que saber la clase concreta.\nBuilder arma objetos con muchos parámetros opcionales paso a paso.",
+      "Patrones de diseño: comportamiento\nObserver define una relación de uno a muchos: cuando el sujeto cambia, avisa a todos los que se suscribieron. Es la base de los eventos en las interfaces.\nStrategy encapsula algoritmos intercambiables detrás de una misma interfaz. Reemplaza cadenas de if por objetos, y permite cambiar el algoritmo en ejecución.\nLa diferencia con State es la intención: en Strategy elige el cliente, en State el objeto cambia solo de comportamiento según su estado interno."
+    ]
+  },
+  "f4": {
+    "nombre": "UTN DS26 - C5 - Arquitectura.pdf",
+    "paginas": [
+      "Arquitectura en capas\nLa capa de presentación recibe los pedidos y arma las respuestas. La capa de negocio tiene las reglas del dominio. La capa de datos habla con la base. Cada una conoce solo a la que tiene abajo, así se puede cambiar la base sin tocar las reglas.\nEl costo es que un cambio chico, como agregar un campo, suele atravesar todas las capas.",
+      "Monolito y microservicios\nEn un monolito todo el sistema se publica junto. Es más simple de desarrollar, probar y desplegar, y conviene para empezar. En microservicios cada parte se publica por separado y tiene su propia base de datos: permite escalar solo lo que hace falta y que varios equipos avancen sin frenarse, pero suma fallas de red, monitoreo y consistencia eventual.\nUn monolito modular es un punto intermedio: un solo despliegue con límites internos claros."
+    ]
+  },
+  "f5": {
+    "nombre": "UTN DS26 - C6 - Bases de Datos.pdf",
+    "paginas": [
+      "Bases de datos: claves y normalización\nLa clave primaria identifica cada fila de una tabla: no se repite y no puede ser nula. La clave foránea guarda el valor de una clave primaria de otra tabla y mantiene la integridad referencial.\nPrimera forma normal: cada celda tiene un solo valor, sin listas ni grupos repetidos.\nSegunda forma normal: además, ningún atributo depende de solo una parte de una clave compuesta.\nTercera forma normal: además, ningún atributo depende de otro que no sea clave (dependencia transitiva).",
+      "Bases de datos: transacciones\nUna transacción es un grupo de operaciones que se hace completo o no se hace. Cumple ACID: atomicidad, consistencia, aislamiento y durabilidad.\nLos niveles de aislamiento, de menor a mayor, son: read uncommitted, read committed, repeatable read y serializable. Más aislamiento evita más anomalías pero permite menos operaciones a la vez.\nUna lectura fantasma ocurre cuando, al repetir una consulta dentro de la misma transacción, aparecen filas nuevas que insertó otra.",
+      "Bases de datos: índices\nUn índice B-tree acelera las búsquedas por igualdad y por rango a cambio de ocupar espacio y hacer más lentas las escrituras. En un índice compuesto importa el orden de las columnas: sirve para consultas que filtran por la primera, o por la primera y la segunda, pero no solo por la segunda."
+    ]
+  },
+  "f6": {
+    "nombre": "UTN DS26 - C7 - APIs REST.pdf",
+    "paginas": [
+      "APIs REST: recursos y métodos\nEn REST cada recurso tiene una URL y se opera con los métodos de HTTP. GET lee y no modifica nada. POST crea. PUT reemplaza el recurso completo. PATCH cambia solo algunos campos. DELETE lo elimina.\nUn método es idempotente si repetir el mismo pedido deja al servidor en el mismo estado que hacerlo una vez. GET, PUT y DELETE lo son; POST no, y por eso reintentar un alta puede duplicarla.",
+      "APIs REST: códigos de estado\n200 significa que salió bien y 201 que se creó un recurso. 400 es un pedido mal armado, 401 que falta identificarse, 403 que la persona está identificada pero no tiene permiso, y 404 que el recurso no existe. 409 indica un conflicto, por ejemplo un mail ya registrado. Los 500 son errores del servidor.\nPara listados largos se pagina con limit y offset, o con un cursor cuando los datos cambian seguido."
+    ]
+  },
+  "f7": {
+    "nombre": "UTN DS26 - C8 - Persistencia de Datos (2).pdf",
+    "paginas": [
+      "Persistencia: ORM\nUn ORM traduce entre objetos y tablas, para no escribir SQL a mano en cada operación. Ahorra código repetido, pero esconde lo que pasa en la base.\nEl problema N+1 aparece cuando se trae una lista con una consulta y después se hace otra por cada elemento para buscar sus datos relacionados. Con cien pedidos son ciento una consultas. Se resuelve cargando las relaciones por adelantado (eager loading) o con un join.",
+      "Persistencia: migraciones y conexiones\nUna migración es un archivo con un cambio en la estructura de la base, versionado junto con el código. Se aplican en orden y cada ambiente recuerda cuáles ya corrió, así todos terminan con el mismo esquema.\nAbrir una conexión es lento. Un pool mantiene varias abiertas y las presta: cuando una operación termina, la devuelve para que la use otra. Si el pool es muy chico los pedidos esperan, y si es muy grande se satura la base."
+    ]
+  },
+  "f8": {
+    "nombre": "UTN DS26 - C9 - Relaciones y Validaciones.pdf",
+    "paginas": [
+      "Relaciones entre entidades\nUno a uno: cada persona tiene un legajo. Uno a muchos: una materia tiene muchas comisiones, y la clave foránea va del lado de muchos. Muchos a muchos: un alumno cursa varias materias y cada materia tiene varios alumnos. Se arma con una tabla intermedia que guarda las dos claves, y que puede tener datos propios como la nota.\nEl borrado en cascada elimina los registros hijos junto con el padre. Conviene solo cuando los hijos no tienen valor por sí mismos.",
+      "Validaciones\nSe valida en el navegador para dar una respuesta rápida, y siempre también en el servidor, porque cualquiera puede mandar un pedido sin pasar por la pantalla. La base es la última defensa, con restricciones como not null, unique y check.\nUn mensaje de error útil dice qué campo está mal y cómo corregirlo. \"Datos inválidos\" no ayuda a nadie."
+    ]
+  },
+  "f9": {
+    "nombre": "UTN DS26 - C10 - Seguridad en Aplicaciones Web.pdf",
+    "paginas": [
+      "Seguridad: ataques comunes\nInyección SQL: el atacante mete código en un dato que termina dentro de una consulta. Se evita con consultas parametrizadas, nunca concatenando texto.\nXSS: el atacante logra que el navegador de otra persona ejecute su script. Se evita escapando lo que se muestra y con una política de seguridad de contenido (CSP).\nCSRF: otro sitio hace que el navegador mande un pedido con la sesión de la víctima. Se evita con cookies SameSite y tokens por formulario.",
+      "Seguridad: contraseñas y sesiones\nLas contraseñas no se guardan: se guarda un hash con sal, hecho con un algoritmo lento como Argon2 o bcrypt. La sal evita que dos contraseñas iguales tengan el mismo hash.\nUna cookie de sesión tiene que ser HttpOnly, para que no la lea JavaScript, y Secure, para que viaje solo por HTTPS."
+    ]
+  },
+  "f10": {
+    "nombre": "UTN DS26 - C11 - Integración Front - Back.pdf",
+    "paginas": [
+      "Integración: CORS y pedidos\nLa política de mismo origen impide que una página lea respuestas de otro dominio. CORS es la forma en que el servidor autoriza excepciones, con el encabezado Access-Control-Allow-Origin. Antes de ciertos pedidos el navegador pregunta con un OPTIONS, llamado preflight.\nCORS protege a quien navega, no al servidor: un programa que no es un navegador lo ignora.",
+      "Integración: estados de la pantalla\nTodo pedido tiene cuatro estados para mostrar: cargando, con datos, vacío y con error. Olvidarse de alguno deja pantallas en blanco.\nUna actualización optimista muestra el cambio antes de que el servidor confirme y lo deshace si falla. Hace que la aplicación se sienta inmediata, pero no conviene para pagos u operaciones que no se pueden revertir.\nEl debounce espera a que la persona deje de escribir antes de mandar la búsqueda, para no hacer un pedido por letra."
+    ]
+  },
+  "f11": {
+    "nombre": "UTN DS26 - C12 - Introducción al Testing.pdf",
+    "paginas": [
+      "Testing: niveles\nLa pirámide de tests propone muchos unitarios, menos de integración y pocos de punta a punta. Los unitarios prueban una función aislada y corren en milisegundos. Los de integración verifican que varias partes funcionen juntas, por ejemplo el código con una base real. Los de punta a punta manejan la aplicación como una persona: son los más lentos y frágiles.",
+      "Testing: dobles y cobertura\nUn stub devuelve respuestas fijas para no depender de algo externo. Un mock además verifica que lo hayan llamado como se esperaba. Abusar de los mocks hace que los tests pasen aunque el sistema esté roto.\nLa cobertura mide qué porcentaje del código se ejecuta durante los tests. Una cobertura alta no garantiza calidad: una línea puede ejecutarse sin que nadie compruebe el resultado.\nEn TDD se escribe primero un test que falla, después el código mínimo para que pase y al final se mejora el diseño."
+    ]
+  }
+}

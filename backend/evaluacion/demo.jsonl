@@ -1,0 +1,30 @@
+{"pregunta": "¿Qué significa INVEST en las historias de usuario?", "archivo": "UTN DS26 - C2 - Requerimientos.pdf", "fragmento": "Una buena historia cumple INVEST", "tipo": "termino"}
+{"pregunta": "¿Qué es el patrón Singleton?", "archivo": "UTN DS26 - C4 - Patrones de Diseño.pdf", "fragmento": "Singleton asegura que una clase tenga una sola instancia", "tipo": "termino"}
+{"pregunta": "diferencia entre Strategy y State", "archivo": "UTN DS26 - C4 - Patrones de Diseño.pdf", "fragmento": "La diferencia con State es la intención", "tipo": "termino"}
+{"pregunta": "¿Qué es la tercera forma normal?", "archivo": "UTN DS26 - C6 - Bases de Datos.pdf", "fragmento": "Tercera forma normal", "tipo": "termino"}
+{"pregunta": "¿Qué quiere decir ACID?", "archivo": "UTN DS26 - C6 - Bases de Datos.pdf", "fragmento": "Cumple ACID", "tipo": "termino"}
+{"pregunta": "¿Para qué sirve un índice B-tree?", "archivo": "UTN DS26 - C6 - Bases de Datos.pdf", "fragmento": "Un índice B-tree acelera las búsquedas", "tipo": "termino"}
+{"pregunta": "¿Qué es un ataque CSRF y cómo se evita?", "archivo": "UTN DS26 - C10 - Seguridad en Aplicaciones Web.pdf", "fragmento": "CSRF: otro sitio hace que el navegador", "tipo": "termino"}
+{"pregunta": "¿Qué es el problema N+1?", "archivo": "UTN DS26 - C8 - Persistencia de Datos (2).pdf", "fragmento": "El problema N+1 aparece", "tipo": "termino"}
+{"pregunta": "¿Qué hace el Scrum Master?", "archivo": "UTN DS26 - C1 - Introducción.pdf", "fragmento": "el Scrum Master ayuda", "tipo": "termino"}
+{"pregunta": "¿Cuál es la diferencia entre 401 y 403?", "archivo": "UTN DS26 - C7 - APIs REST.pdf", "fragmento": "401 que falta identificarse", "tipo": "termino"}
+{"pregunta": "include y extend en casos de uso", "archivo": "UTN DS26 - C3 - UML.pdf", "fragmento": "Include marca un paso", "tipo": "termino"}
+{"pregunta": "¿Qué diferencia hay entre un stub y un mock?", "archivo": "UTN DS26 - C12 - Introducción al Testing.pdf", "fragmento": "Un stub devuelve respuestas fijas", "tipo": "termino"}
+{"pregunta": "¿Cómo protejo las claves de los usuarios si me roban la base?", "archivo": "UTN DS26 - C10 - Seguridad en Aplicaciones Web.pdf", "fragmento": "se guarda un hash con sal", "tipo": "parafrasis"}
+{"pregunta": "¿Por qué si aprieto dos veces el botón de registrarse se cargan dos cuentas?", "archivo": "UTN DS26 - C7 - APIs REST.pdf", "fragmento": "reintentar un alta puede duplicarla", "tipo": "parafrasis"}
+{"pregunta": "Quiero que cuando algo cambie se enteren todos los interesados automáticamente", "archivo": "UTN DS26 - C4 - Patrones de Diseño.pdf", "fragmento": "Observer define una relación", "tipo": "parafrasis"}
+{"pregunta": "¿Alcanza con controlar los datos en el formulario?", "archivo": "UTN DS26 - C9 - Relaciones y Validaciones.pdf", "fragmento": "siempre también en el servidor", "tipo": "parafrasis"}
+{"pregunta": "reunión donde el equipo habla de cómo viene trabajando", "archivo": "UTN DS26 - C1 - Introducción.pdf", "fragmento": "En la retrospectiva el equipo conversa", "tipo": "parafrasis"}
+{"pregunta": "¿Cómo hago para que todos los programadores tengan las mismas tablas?", "archivo": "UTN DS26 - C8 - Persistencia de Datos (2).pdf", "fragmento": "Una migración es un archivo", "tipo": "parafrasis"}
+{"pregunta": "¿Conviene arrancar un proyecto dividido en muchos servicios chiquitos?", "archivo": "UTN DS26 - C5 - Arquitectura.pdf", "fragmento": "En un monolito todo el sistema se publica junto", "tipo": "parafrasis"}
+{"pregunta": "Mostrar el resultado en la pantalla antes de que el backend conteste", "archivo": "UTN DS26 - C11 - Integración Front - Back.pdf", "fragmento": "Una actualización optimista", "tipo": "parafrasis"}
+{"pregunta": "¿Tener el 100% del código probado asegura que no haya errores?", "archivo": "UTN DS26 - C12 - Introducción al Testing.pdf", "fragmento": "Una cobertura alta no garantiza calidad", "tipo": "parafrasis"}
+{"pregunta": "¿Dónde anoto la calificación de cada estudiante en cada asignatura?", "archivo": "UTN DS26 - C9 - Relaciones y Validaciones.pdf", "fragmento": "Se arma con una tabla intermedia", "tipo": "parafrasis"}
+{"pregunta": "¿Cómo reuso los accesos a la base en vez de crear uno nuevo cada vez?", "archivo": "UTN DS26 - C8 - Persistencia de Datos (2).pdf", "fragmento": "Un pool mantiene varias abiertas", "tipo": "parafrasis"}
+{"pregunta": "Si elimino una compra, ¿qué relación hace que desaparezcan sus ítems?", "archivo": "UTN DS26 - C3 - UML.pdf", "fragmento": "La composición (rombo relleno)", "tipo": "parafrasis"}
+{"pregunta": "¿Qué es la cuarta forma normal?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+{"pregunta": "¿Cómo funciona el patrón Decorator?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+{"pregunta": "¿Qué es GraphQL y en qué se diferencia de REST?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+{"pregunta": "¿Cómo se despliega una aplicación con Docker?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+{"pregunta": "¿Cómo se calculan los puntos de función?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}
+{"pregunta": "¿Cuándo es el recuperatorio del primer parcial?", "archivo": null, "fragmento": null, "tipo": "sin_respuesta"}

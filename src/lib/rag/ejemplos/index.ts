@@ -1,12 +1,14 @@
 // Apuntes inventados para probar el RAG con http://localhost:5173/?demo, sin usar los de nadie.
-// Reemplazan a algunos archivos de lib/demo.ts, que casi no tienen texto. No se publican.
+// Reemplazan a los archivos de clase de lib/demo.ts, que casi no tienen texto. No se publican.
+// Son un JSON porque también los usa la evaluación (backend/evaluar.py). Solo caracteres de Latin-1 (sin
+// comillas tipográficas ni flechas), por cómo se arma el PDF.
 
-import { APUNTES } from './apuntes';
+import APUNTES from './apuntes.json';
 
 export async function ejemplo(id: string): Promise<Blob | null> {
   // Un PDF "escaneado": tiene páginas pero ningún texto.
   if (id === 'p1') return armarPdf(['', '']);
-  const paginas = APUNTES[id];
+  const paginas = (APUNTES as Record<string, { paginas: string[] }>)[id]?.paginas;
   return paginas ? armarPdf(paginas) : null;
 }
 
