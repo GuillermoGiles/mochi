@@ -63,7 +63,10 @@ async def sin_cache(request: Request, call_next):
 
 @app.get("/api/rag/salud")
 def salud():
-    """Para comprobar que el backend está publicado. No mira la base ni la sesión."""
+    """Para comprobar que el backend está publicado y llega a la base. No mira la sesión ni muestra datos."""
+    if activo():
+        with como("salud") as db:
+            db.execute("select from rag.consentimientos limit 1")
     return {"ok": True, "activo": activo()}
 
 

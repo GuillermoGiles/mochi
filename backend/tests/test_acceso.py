@@ -56,3 +56,12 @@ def test_consentimiento(cliente):
     assert ana.put("/api/rag/consentimiento", json={"version": 1}).status_code == 200
     assert ana.get("/api/rag/estado").json()["consentimiento"] is True
     assert cliente("beto").get("/api/rag/estado").json()["consentimiento"] is False
+
+
+def test_salud_avisa_si_no_llega_a_la_base(cliente, monkeypatch):
+    assert cliente().get("/api/rag/salud").json() == {"ok": True, "activo": True}
+    monkeypatch.setenv("RAG_DATABASE_URL", "postgresql://rag_app:mala@localhost:1/x")
+    r = cliente().get("/api/rag/salud")
+    assert (r.status_code, r.json()) == (503, {"error": "no_disponible"})
+    monkeypatch.delenv("RAG_ACTIVO")
+    assert cliente().get("/api/rag/salud").json() == {"ok": True, "activo": False}
