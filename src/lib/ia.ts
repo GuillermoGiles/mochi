@@ -56,11 +56,12 @@ export function setOwnKey(k: string) {
   } catch {}
 }
 
-export async function ask(contents: Content[], contexto: string) {
+// rag: suma la herramienta para buscar en los apuntes indexados (lib/rag).
+export async function ask(contents: Content[], contexto: string, rag = false) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const k = ownKey();
   if (k) headers['x-gemini-key'] = k;
-  const r = await fetch('/api/ia', { method: 'POST', headers, body: JSON.stringify({ contents, contexto }) });
+  const r = await fetch('/api/ia', { method: 'POST', headers, body: JSON.stringify(rag ? { contents, contexto, rag } : { contents, contexto }) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 429)
     throw new IaError(`Llegaste al límite de ${j.limite ?? ''} preguntas de hoy. Mañana se renueva, o cargá tu propia clave de Gemini en Vos.`, 'limite');

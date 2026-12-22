@@ -52,7 +52,12 @@ async function pedir<T>(ruta: string, method = 'GET', body?: unknown, signal?: A
 export type DatosDoc = { materia_id: string; materia: string; nombre: string; modificado_en: string; partes: Parte[] };
 
 export const aceptar = (version: number) => pedir('consentimiento', 'PUT', { version });
-export const estado = () => pedir<{ consentimiento: boolean; consentimiento_version: number; materias: unknown[] }>('estado');
+export type Estado = {
+  consentimiento: boolean;
+  consentimiento_version: number;
+  materias: { materia_id: string; materia: string; archivos: number; listos: number; sin_texto: number; indexando: number }[];
+};
+export const estado = (signal?: AbortSignal) => pedir<Estado>('estado', 'GET', undefined, signal);
 export const borrarIndice = () => pedir('indice', 'DELETE');
 export const borrarMateria = (id: string) => pedir(`materias/${encodeURIComponent(id)}`, 'DELETE');
 

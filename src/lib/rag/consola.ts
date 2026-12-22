@@ -25,7 +25,7 @@ const mochiRag = {
         `await mochiRag.borrarTodo()         Borra el índice y el permiso. No toca Drive`,
     ),
   aceptar: async () => api.aceptar((await api.estado()).consentimiento_version),
-  estado: api.estado,
+  estado: () => api.estado(),
   indexar: async (nombre: string) => indexarMateria(await materia(nombre), { avisar: (p) => console.log(p) }),
   buscar: async (pregunta: string, nombre?: string) => {
     const r = await api.buscar(pregunta, nombre ? (await materia(nombre)).id : undefined);
