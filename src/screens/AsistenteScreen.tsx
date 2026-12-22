@@ -3,18 +3,29 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Close, Plus } from '../components/icons';
 import { Button, Spinner } from '../components/ui';
 import { notifyChanged, useFacu } from '../lib/context';
+import { baseName } from '../lib/files';
 import { CHANGES, IaError, activity, ask, contexto, describe, runTool, type Call, type Content } from '../lib/ia';
-import { getLastMateria } from '../lib/router';
+import { RAG } from '../lib/rag/activo';
+import { BUSCAR, buscarEnApuntes, preparar } from '../lib/rag/asistente';
+import { citadas, lugar, partir, type Fuente } from '../lib/rag/citas';
+import { getLastMateria, openFileAt } from '../lib/router';
 
 type Item =
   | { kind: 'user'; text: string }
-  | { kind: 'bot'; text: string }
+  // sinCitas: buscó en los apuntes pero no citó ninguno.
+  | { kind: 'bot'; text: string; sinCitas?: boolean }
   | { kind: 'activity'; text: string; done: boolean }
   | { kind: 'confirm'; id: number; text: string; status: 'pending' | 'ok' | 'cancel' | 'error'; error?: string }
   | { kind: 'error'; text: string };
 
 // La conversación sigue mientras la app esté abierta, aunque cambies de pantalla.
-const memory: { items: Item[]; contents: Content[]; restantes: number | null } = { items: [], contents: [], restantes: null };
+// fuentes: los fragmentos que devolvió el buscador de apuntes, para las citas ([F1] es el primero).
+const memory: { items: Item[]; contents: Content[]; restantes: number | null; fuentes: Fuente[]; aviso?: string } = {
+  items: [],
+  contents: [],
+  restantes: null,
+  fuentes: [],
+};
 
 export default function AsistenteScreen() {
   return <Chat variant="page" />;
@@ -60,10 +71,19 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
     add({ kind: 'user', text: q });
     const contents = [...memory.contents, { role: 'user' as const, parts: [{ text: q }] }];
     let changed = false;
+    let busco = false;
+    // Un aviso discreto, una sola vez por charla.
+    const avisar = (t?: string) => {
+      if (!t || memory.aviso === t) return;
+      memory.aviso = t;
+      add({ kind: 'activity', text: t, done: true });
+    };
     try {
+      const rag = RAG ? await preparar() : null;
+      avisar(rag?.aviso);
       // Va y viene con Gemini hasta que responde sin pedir más herramientas.
       for (let step = 0; step < 8; step++) {
-        const r = await ask(contents, contexto(tree, user?.name, materia?.id));
+        const r = await ask(contents, contexto(tree, user?.name, materia?.id) + (rag?.contexto ?? ''), rag?.usar);
         if (r.restantes !== null) {
           setRestantes(r.restantes);
           memory.restantes = r.restantes;
@@ -71,8 +91,8 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
         if (!r.content?.parts?.length) throw new IaError('Gemini no devolvió respuesta. Probá preguntarlo de otra forma.', 'vacio');
         contents.push({ role: 'model', parts: r.content.parts });
         const said = r.content.parts.map((p) => p.text ?? '').join('').trim();
-        if (said) add({ kind: 'bot', text: said });
         const calls = r.content.parts.filter((p) => p.functionCall).map((p) => ({ name: p.functionCall!.name, args: p.functionCall!.args ?? {} }));
+        if (said) add({ kind: 'bot', text: said, sinCitas: busco && !calls.length && !citadas(said, memory.fuentes.length).length });
         if (!calls.length) break;
 
         const responses = [];
@@ -93,7 +113,16 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
                 patchConfirm('error', (e as Error).message);
               }
             }
+          } else if (RAG && call.name === BUSCAR) {
+            add({ kind: 'activity', text: 'Buscando en tus apuntes', done: false });
+            const x = await buscarEnApuntes(call, memory.fuentes);
+            response = x.respuesta;
+            busco = x.ok;
+            patchLast((it) => (it.kind === 'activity' ? { ...it, done: true } : it));
+            avisar(x.aviso);
           } else {
+            // Si además abre un archivo, la respuesta puede salir de ahí y no de los fragmentos.
+            busco = false;
             add({ kind: 'activity', text: activity(call), done: false });
             try {
               response = await runTool(tree, call);
@@ -133,7 +162,15 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
   function reset() {
     memory.items = [];
     memory.contents = [];
+    memory.fuentes = [];
+    memory.aviso = undefined;
     setItems([]);
+  }
+
+  function abrir(f: Fuente) {
+    // En el celu el chat tapa toda la pantalla. En la compu queda al costado del archivo.
+    if (panel && matchMedia('(max-width: 767px)').matches) onClose?.();
+    openFileAt(f.drive_id, f.pagina_desde);
   }
 
   const ideas = [
@@ -203,7 +240,7 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
             </div>
           ) : it.kind === 'bot' ? (
             <div key={i} className="max-w-[92%] rounded-3xl rounded-bl-lg bg-surface border border-line px-4 py-3 leading-relaxed">
-              <Md text={it.text} />
+              {RAG && (memory.fuentes.length > 0 || it.sinCitas) ? <ConCitas text={it.text} sinCitas={it.sinCitas} abrir={abrir} /> : <Md text={it.text} />}
             </div>
           ) : it.kind === 'activity' ? (
             <div key={i} className="flex items-center gap-2 text-sm text-muted pl-2">
@@ -275,8 +312,52 @@ export function Chat({ variant, onClose }: { variant: 'page' | 'panel'; onClose?
   );
 }
 
+// Una respuesta con sus citas: cada [F1] es un botón, y abajo va la lista de fuentes.
+// Los números se muestran desde 1 en cada respuesta.
+function ConCitas({ text, sinCitas, abrir }: { text: string; sinCitas?: boolean; abrir: (f: Fuente) => void }) {
+  const { fuentes } = memory;
+  const usadas = citadas(text, fuentes.length);
+  const donde = (f: Fuente) => [baseName(f.nombre), lugar(f)].filter(Boolean).join(', ');
+  const citar = (s: string) =>
+    partir(s, fuentes.length).map((t, i) =>
+      'texto' in t ? (
+        <Fragment key={i}>{t.texto}</Fragment>
+      ) : (
+        t.citas.map((n) => (
+          <button
+            key={`${i}-${n}`}
+            onClick={() => abrir(fuentes[n - 1])}
+            title={donde(fuentes[n - 1])}
+            aria-label={`Abrir la fuente ${usadas.indexOf(n) + 1}: ${donde(fuentes[n - 1])}`}
+            className="tap inline-grid place-items-center align-text-top min-w-5 h-5 px-1 ml-1 rounded-md bg-accent-soft text-accent text-xs font-bold hover:bg-sunken"
+          >
+            {usadas.indexOf(n) + 1}
+          </button>
+        ))
+      ),
+    );
+  return (
+    <>
+      <Md text={text} citar={citar} />
+      {usadas.length > 0 && (
+        <ul className="mt-3 pt-2 border-t border-line text-sm">
+          {usadas.map((n, i) => (
+            <li key={n}>
+              <button onClick={() => abrir(fuentes[n - 1])} className="w-full flex gap-2 py-1.5 text-left text-muted hover:text-ink">
+                <span className="font-bold text-accent">{i + 1}</span>
+                <span className="min-w-0 break-words">{donde(fuentes[n - 1])}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sinCitas && <p className="mt-2 text-sm text-muted">Esta respuesta no cita ningún apunte.</p>}
+    </>
+  );
+}
+
 // Markdown mínimo (negritas, listas, títulos) armado con elementos de React, sin HTML crudo.
-function Md({ text }: { text: string }) {
+function Md({ text, citar }: { text: string; citar?: (s: string) => ReactNode }) {
   const lines = text.split('\n');
   const out: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
@@ -286,7 +367,7 @@ function Md({ text }: { text: string }) {
     out.push(
       <L key={out.length} className={`${list.ordered ? 'list-decimal' : 'list-disc'} pl-5 my-1.5 space-y-1`}>
         {list.items.map((x, i) => (
-          <li key={i}>{inline(x)}</li>
+          <li key={i}>{inline(x, citar)}</li>
         ))}
       </L>,
     );
@@ -311,11 +392,11 @@ function Md({ text }: { text: string }) {
     out.push(
       h ? (
         <p key={out.length} className="font-bold mt-2">
-          {inline(h[1])}
+          {inline(h[1], citar)}
         </p>
       ) : (
         <p key={out.length} className="my-1">
-          {inline(line)}
+          {inline(line, citar)}
         </p>
       ),
     );
@@ -324,16 +405,16 @@ function Md({ text }: { text: string }) {
   return <>{out}</>;
 }
 
-function inline(s: string): ReactNode {
+function inline(s: string, citar: (s: string) => ReactNode = (x) => x): ReactNode {
   return s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**') ? (
-      <strong key={i}>{part.slice(2, -2)}</strong>
+      <strong key={i}>{citar(part.slice(2, -2))}</strong>
     ) : part.startsWith('`') && part.endsWith('`') ? (
       <code key={i} className="px-1 rounded bg-sunken text-[0.9em]">
         {part.slice(1, -1)}
       </code>
     ) : (
-      <Fragment key={i}>{part}</Fragment>
+      <Fragment key={i}>{citar(part)}</Fragment>
     ),
   );
 }
