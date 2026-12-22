@@ -194,5 +194,27 @@ borrar el índice antes.
 - **Límites de la demo**: son 22 fragmentos, así que elegir 5 es fácil. Además, los apuntes y las preguntas
   los escribió la misma mano. Sirve para detectar que algo se rompió; los números que importan son los de
   apuntes reales.
-- **Medido sin Gemini**: la búsqueda por palabras, que no usa vectores, da recall@5 0,75 (18/24) y MRR 0,66.
-  Con los términos del apunte acierta 12/12; con otras palabras, 6/12. Significado e híbrida: falta medirlas.
+- **Demo, sin Gemini**: la búsqueda por palabras, que no usa vectores, da recall@5 0,75 (18/24) y MRR 0,66.
+  Con los términos del apunte acierta 12/12; con otras palabras, 6/12.
+- **Primera medición con apuntes reales** (22/12/2026): una materia, 7 archivos, 772 fragmentos,
+  `gemini-embedding-2`, 23 preguntas con respuesta y 6 sin respuesta.
+
+  | Preguntas | Búsqueda | recall@5 | recall@8 | MRR |
+  | --- | --- | --- | --- | --- |
+  | Todas (23) | Significado | 0,87 (20/23) | 0,87 (20/23) | 0,71 |
+  | Todas (23) | Palabras | 0,61 (14/23) | 0,61 (14/23) | 0,57 |
+  | Todas (23) | Híbrida | 0,70 (16/23) | 0,78 (18/23) | 0,60 |
+  | Términos del apunte (12) | Significado | 0,92 (11/12) | 0,92 (11/12) | 0,84 |
+  | Términos del apunte (12) | Palabras | 1,00 (12/12) | 1,00 (12/12) | 0,96 |
+  | Términos del apunte (12) | Híbrida | 1,00 (12/12) | 1,00 (12/12) | 0,92 |
+  | Otras palabras (11) | Significado | 0,82 (9/11) | 0,82 (9/11) | 0,56 |
+  | Otras palabras (11) | Palabras | 0,18 (2/11) | 0,18 (2/11) | 0,14 |
+  | Otras palabras (11) | Híbrida | 0,36 (4/11) | 0,55 (6/11) | 0,25 |
+
+  El asistente recibe 8 fragmentos, por eso también está recall@8.
+- **La híbrida perdió contra la búsqueda por significado sola.** RRF les da el mismo peso a las dos, y la de
+  palabras acepta cualquier fragmento con alguna palabra de la pregunta: si la pregunta usa otras palabras,
+  mete ruido y baja al correcto. Con los términos exactos es al revés, y suma.
+- **Similitud del mejor resultado**: de 0,66 a 0,82 cuando la respuesta está, de 0,60 a 0,62 cuando no. No se
+  superponen, pero con 6 preguntas sin respuesta es poco para fijar un corte.
+- **Límite**: son 23 preguntas de una sola materia, así que cada una mueve el recall 4 puntos.
