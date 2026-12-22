@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Folder, Logout, Share } from '../components/icons';
+import RagAjustes from '../components/RagAjustes';
 import { MateriaBadge } from '../components/MateriaCover';
 import { errorText, useToast } from '../components/ui';
 import { activarAvisos, avisosActivos, desactivarAvisos } from '../lib/avisos';
@@ -10,6 +11,7 @@ import { promedio } from '../lib/facu';
 import { go } from '../lib/router';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { ownKey, setOwnKey } from '../lib/ia';
+import { RAG } from '../lib/rag/activo';
 
 // Tu perfil: cómo vas en la carrera y los ajustes de la app.
 export default function YoScreen() {
@@ -44,6 +46,7 @@ export default function YoScreen() {
       localStorage.removeItem('mochi:user');
       localStorage.removeItem(DATOS_ID);
       localStorage.removeItem('mochi:liga');
+      if (RAG) localStorage.removeItem('mochi:rag');
     } catch {}
     location.href = '/api/logout';
   }
@@ -114,6 +117,8 @@ export default function YoScreen() {
       </section>
 
       <GeminiKey />
+
+      {RAG && <RagAjustes />}
 
       <section className="bg-surface border border-line rounded-3xl divide-y divide-line overflow-hidden">
         <Row icon={<Share />} label="Invitar a un compañero" onClick={invite} />
