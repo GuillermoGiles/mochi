@@ -67,3 +67,27 @@ export const indexar = (materiaId: string, signal?: AbortSignal) =>
 
 export const faltantes = (f: { en_papelera: string[]; no_encontrados: string[]; encontrados: string[] }, signal?: AbortSignal) =>
   pedir<{ borrados: number; por_confirmar: number }>('faltantes', 'POST', f, signal);
+
+export type Hallazgo = {
+  drive_id: string;
+  nombre: string;
+  materia_id: string;
+  materia: string;
+  // Solo si el archivo tiene páginas (PDF).
+  pagina_desde: number | null;
+  pagina_hasta: number | null;
+  seccion: string | null;
+  texto: string;
+  // En qué puesto salió en cada búsqueda; null si no salió.
+  puesto_vectorial: number | null;
+  puesto_texto: number | null;
+  similitud: number | null;
+  puntaje: number;
+};
+
+// solo_texto: Gemini no respondió y se buscó únicamente por palabras.
+// indexado: false si todavía no hay nada para buscar (no es lo mismo que "no está en los apuntes").
+export type Busqueda = { resultados: Hallazgo[]; solo_texto: boolean; indexado: boolean };
+
+export const buscar = (pregunta: string, materiaId?: string, signal?: AbortSignal) =>
+  pedir<Busqueda>('buscar', 'POST', { pregunta, materia_id: materiaId ?? null }, signal);
