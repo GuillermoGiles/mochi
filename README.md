@@ -76,4 +76,6 @@ Todo lo que se sube a `main` se publica solo en Vercel.
 ## Privacidad
 
 Mochi no guarda tus archivos en ningún servidor: van directo de tu navegador a tu Google Drive.
+La única función que guarda su contenido es el buscador de apuntes: es opcional, pide permiso antes, guarda
+fragmentos de texto de las materias que elijas y se puede borrar en cualquier momento.
 Más detalle en la [política de privacidad](https://mochi-facu.vercel.app/privacidad).

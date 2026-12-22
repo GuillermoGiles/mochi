@@ -45,7 +45,7 @@
   <body>
     <main>
       <h1>Política de privacidad de Mochi</h1>
-      <p>Última actualización: 12 de noviembre de 2026 (agregamos la liga mensual y los duelos).</p>
+      <p>Última actualización: 22 de diciembre de 2026 (agregamos el buscador de apuntes, que es opcional).</p>
 
       <h2>Qué es Mochi</h2>
       <p>
@@ -67,8 +67,9 @@
         Tus archivos quedan únicamente en tu Google Drive, dentro de la carpeta “Facultad”. Las fechas de parciales y
         las notas que cargues se guardan en un archivo llamado “Mochi - fechas.json”, también en esa carpeta. El estado
         de cada materia (cursando, aprobada) y la nota final se guardan como datos de la carpeta de la materia en tu Drive.
-        Mochi no guarda copias de tus archivos en otros servidores. La única excepción son los avisos, si los
-        activás (ver más abajo).
+        Mochi no guarda copias de tus archivos en otros servidores. Algunas funciones opcionales sí guardan datos fuera
+        de tu Drive: los avisos, la liga, los duelos y el buscador de apuntes, que guarda el texto de las materias que
+        elijas (ver más abajo).
       </p>
       <p>
         En tu dispositivo se guardan: un código de acceso cifrado en una cookie (para mantener la sesión abierta), los
@@ -125,11 +126,31 @@
         guarda solo en tu dispositivo.
       </p>
 
+      <h2>Buscador de apuntes</h2>
+      <p>
+        Es opcional y está apagado hasta que lo actives (en Vos) y aceptes. Sirve para que el asistente busque adentro de
+        tus apuntes y cite de dónde sale cada cosa. Solo en las materias que elijas, se guarda en una base de datos de
+        Mochi (Supabase): el texto de tus archivos dividido en fragmentos, su versión numérica para buscar por
+        significado, el nombre del archivo y de la materia, y la página o sección de donde sale. Los archivos en sí no se
+        copian y en tu Drive no se modifica nada. No se guarda tu mail ni tu nombre: la cuenta se identifica con un código
+        sacado de tu mail. Nadie más puede buscar en tus apuntes.
+      </p>
+      <p>
+        Para armar el buscador, el texto de esas materias se envía a Gemini (Google), y también cada pregunta que hagas.
+        Mochi usa el plan gratuito, así que vale lo mismo que para el asistente: Google puede usar ese contenido para
+        mejorar sus productos y puede ser revisado por personas. No agregues materias con información personal o sensible.
+      </p>
+      <p>
+        Podés quitar una materia o borrar todo desde Vos, con <b>Borrar mi índice</b>. Si borrás un archivo de tu Drive,
+        sus fragmentos se borran la próxima vez que actualices esa materia. Cerrar sesión no borra el índice.
+      </p>
+
       <h2>Cómo borrar tus datos</h2>
       <p>
         Podés cerrar sesión desde la app en cualquier momento (eso también borra lo guardado para los avisos en ese
         dispositivo). Para quitarle el acceso por completo, entrá a
         <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> y eliminá a Mochi.
+        Si activaste el buscador de apuntes, antes borrá tu índice desde Vos.
         Tus archivos siguen en tu Drive hasta que vos los borres.
       </p>
 
