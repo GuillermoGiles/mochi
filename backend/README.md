@@ -111,6 +111,10 @@ escribí las preguntas en `backend/evaluacion/privado/` (git la ignora: el repo 
 | `SESSION_SECRET` | Servidor | La que ya usa Mochi, para leer la cookie de sesión. |
 | `RAG_ADMIN_URL`, `RAG_APP_PASSWORD` | Solo al migrar | Crear las tablas. No se cargan en Vercel. |
 
+En Supabase, `RAG_DATABASE_URL` sale de **Connect → Transaction pooler** (puerto 6543), con el usuario
+`rag_app.<id del proyecto>`. El servidor (`aws-0`, `aws-1`, `aws-2`…) cambia según el proyecto. Para comprobarlo:
+`/api/rag/salud` responde `ok` solo si llega a la base.
+
 Si cambia `SESSION_SECRET`, cambian también los códigos de usuario y lo indexado queda huérfano: conviene
 borrar el índice antes.
 
