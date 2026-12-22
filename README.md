@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/capturas/inicio.png" alt="Inicio: repaso del día, próximas fechas y entregas" />
+  <img src="docs/capturas/compu-inicio.png" alt="Inicio: repaso del día, próximas fechas y entregas" />
 </p>
 
 ## Por qué
@@ -67,16 +67,16 @@ Si algún día la app deja de andar, todo sigue ahí.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/capturas/materia.png" alt="Una materia, con sus carpetas y las clases en orden" /></td>
-    <td width="50%"><img src="docs/capturas/asistente.png" alt="El asistente responde con citas numeradas" /></td>
+    <td width="50%"><img src="docs/capturas/compu-materia.png" alt="Una materia, con sus carpetas y las clases en orden" /></td>
+    <td width="50%"><img src="docs/capturas/compu-asistente.png" alt="El asistente responde con citas numeradas" /></td>
   </tr>
   <tr>
     <td align="center">Una materia</td>
     <td align="center">El asistente, con citas</td>
   </tr>
   <tr>
-    <td><img src="docs/capturas/carrera.png" alt="Carrera: porcentaje, año estimado y materias que se pueden cursar" /></td>
-    <td><img src="docs/capturas/entregas.png" alt="Entregas atrasadas y pendientes" /></td>
+    <td><img src="docs/capturas/compu-carrera.png" alt="Carrera: porcentaje, año estimado y materias que se pueden cursar" /></td>
+    <td><img src="docs/capturas/compu-entregas.png" alt="Entregas atrasadas y pendientes" /></td>
   </tr>
   <tr>
     <td align="center">La carrera</td>
@@ -117,7 +117,7 @@ abre el PDF ahí. Si algo no está, tiene la instrucción de decirlo en vez de c
 Por ahora está habilitado solo para cuentas invitadas.
 
 <p align="center">
-  <img src="docs/capturas/cita.png" width="720" alt="Al tocar una cita se abre el PDF en esa página" />
+  <img src="docs/capturas/compu-cita.png" width="720" alt="Al tocar una cita se abre el PDF en esa página" />
 </p>
 
 ```mermaid
