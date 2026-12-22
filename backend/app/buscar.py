@@ -83,6 +83,19 @@ CAMPOS = (
 )
 
 
+def consultar(u: str, vector: str | None, palabras: str, materia_id: str | None, limite: int) -> list[dict]:
+    """Sin vector busca solo por palabras, y sin palabras solo por vector. También la usa la evaluación."""
+    with como(u) as db:
+        filas = db.execute(
+            CONSULTA,
+            {
+                "materia": materia_id, "vector": vector, "receta": receta(), "k": K, "palabras": palabras,
+                "candidatos": CANDIDATOS, "limite": limite,
+            },
+        ).fetchall()
+    return [dict(zip(CAMPOS, f)) | {"puntaje": float(f[-1])} for f in filas]
+
+
 @rutas.post("/buscar")
 def buscar(p: Pregunta, u: Usuario):
     """Los fragmentos más parecidos a la pregunta. Es POST para que la pregunta no quede en los logs de URLs."""
@@ -105,16 +118,5 @@ def buscar(p: Pregunta, u: Usuario):
             # Sin Gemini se busca igual, solo por palabras.
             log.warning("Búsqueda solo por texto: %s", type(e).__name__)
 
-    with como(u) as db:
-        filas = db.execute(
-            CONSULTA,
-            {
-                "materia": p.materia_id, "vector": vector, "receta": receta(), "k": K,
-                "palabras": "" if p.modo == "vectorial" else p.pregunta,
-                "candidatos": CANDIDATOS, "limite": p.limite,
-            },
-        ).fetchall()
-    resultados = [dict(zip(CAMPOS, f)) for f in filas]
-    for r in resultados:
-        r["puntaje"] = float(r["puntaje"])
+    resultados = consultar(u, vector, "" if p.modo == "vectorial" else p.pregunta, p.materia_id, p.limite)
     return {"resultados": resultados, "solo_texto": p.modo == "hibrida" and vector is None, "indexado": True}

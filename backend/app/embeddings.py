@@ -44,7 +44,11 @@ def de_documentos(fragmentos: list[tuple[str, str]]) -> list[list[float]]:
 
 def de_pregunta(pregunta: str) -> list[float]:
     # Alguien está esperando la respuesta: si Gemini tarda, conviene seguir sin vectores.
-    return _pedir([f"task: search result | query: {pregunta}"], espera=8)[0]
+    return de_preguntas([pregunta], espera=8)[0]
+
+
+def de_preguntas(preguntas: list[str], espera: int = 45) -> list[list[float]]:
+    return _pedir([f"task: search result | query: {p}" for p in preguntas], espera)
 
 
 def _pedir(textos: list[str], espera: int = 45) -> list[list[float]]:
