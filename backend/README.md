@@ -26,7 +26,13 @@ Para levantarlo junto con la app, sumá esto a `.env.local`, al lado de tus vari
 RAG_ACTIVO=1
 RAG_USUARIOS=tu-mail@gmail.com
 RAG_DATABASE_URL=postgresql://rag_app:local@localhost:5433/postgres
+RAG_MODELO=prueba
+VITE_RAG=1
 ```
+
+`RAG_MODELO=prueba` usa vectores de mentira: sirve para ver el recorrido sin clave de Gemini y sin que
+salga nada de tu compu. Para usar los de verdad, borrá ese renglón y agregá `GEMINI_API_KEY=...` (la
+clave gratis de [AI Studio](https://aistudio.google.com/apikey)).
 
 ```bash
 RAG_ADMIN_URL=postgresql://postgres:local@localhost:5433/postgres RAG_APP_PASSWORD=local .venv/bin/python -m backend.migrar
@@ -36,6 +42,23 @@ RAG_ADMIN_URL=postgresql://postgres:local@localhost:5433/postgres RAG_APP_PASSWO
 Y en otra terminal, `npm run dev`. Con la sesión iniciada, http://localhost:5173/api/rag/estado muestra
 qué hay indexado.
 
+### Probar la ingesta
+
+Mientras no está la pantalla, se maneja desde la consola del navegador (F12). Con la sesión iniciada, abrí
+http://localhost:5173/?demo, que trae apuntes inventados:
+
+```js
+await mochiRag.aceptar()
+await mochiRag.indexar('desarrollo')
+await mochiRag.estado()
+```
+
+Tienen que quedar 17 archivos leídos, un PDF escaneado detectado, 2 no soportados y 2 con error (son
+archivos falsos de la demo). La segunda vez que se indexa, ninguno se vuelve a leer. Sin `?demo` se usan
+tus materias reales. `mochiRag.ayuda()` lista el resto de los comandos.
+
+Los tests del navegador se corren con `npm test`.
+
 ## Variables
 
 | Variable | Dónde | Para qué |
@@ -43,6 +66,9 @@ qué hay indexado.
 | `RAG_ACTIVO` | Servidor | `1` lo enciende. Cualquier otra cosa, o nada, lo deja apagado. |
 | `RAG_USUARIOS` | Servidor | Mails habilitados, separados por coma. Vacía = nadie. |
 | `RAG_DATABASE_URL` | Servidor | Conexión con el rol `rag_app`, nunca con `postgres`. |
+| `GEMINI_API_KEY` | Servidor | La que ya usa el asistente. Los vectores tienen su propia cuota, aparte de la del chat. |
+| `RAG_MODELO` | Servidor | Modelo de vectores. Por defecto, `gemini-embedding-2`. Si cambia, se vuelve a indexar todo. |
+| `VITE_RAG` | Al compilar | `1` muestra el RAG en la app. Por ahora solo habilita la consola de prueba, en desarrollo. |
 | `SESSION_SECRET` | Servidor | La que ya usa Mochi, para leer la cookie de sesión. |
 | `RAG_ADMIN_URL`, `RAG_APP_PASSWORD` | Solo al migrar | Crear las tablas. No se cargan en Vercel. |
 
@@ -61,3 +87,19 @@ borrar el índice antes.
 - **Búsqueda exacta, sin índice HNSW**: con miles de fragmentos alcanza, y no pierde resultados al filtrar.
 - **Español con y sin tildes**: se indexan las dos formas. Sacar las tildes antes de buscar la raíz hacía
   que "normalización" no encontrara "normalizaciones".
+
+### Ingesta
+
+- **El navegador lee, el backend indexa.** El token de Drive no pasa por el backend, y se aprovechan los
+  lectores de PDF, Word y Excel que Mochi ya tiene. El RAG solo hace pedidos GET a Drive.
+- **Fragmentos de hasta 1500 caracteres** (unos 400 tokens), cortados al final de una oración y con 200 de
+  solapamiento. Se corta en cada página, salvo las muy cortas (diapositivas), que se juntan: así la cita
+  apunta a la página justa.
+- **Word sin página**: el archivo no la tiene guardada, depende de quién lo abra. Se cita la sección.
+- **Incremental**: si la fecha y el nombre no cambiaron, ni se baja. Si cambió, se compara la huella del
+  texto, y los fragmentos iguales reusan su vector.
+- **Se puede cortar**: los fragmentos se guardan primero y los vectores se completan de a 50. La versión
+  anterior se sigue pudiendo buscar hasta que la nueva está completa.
+- **Borrados**: que un archivo falte en la lista no alcanza. Se pregunta por él: si está en la papelera se
+  borra del índice; si Drive responde 404, se borra recién cuando lo repite más de una hora después.
+- **PowerPoint no se indexa**: Mochi lo lee creando una copia temporal en Drive, y el RAG no escribe ahí.
