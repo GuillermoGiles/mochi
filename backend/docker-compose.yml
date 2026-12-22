@@ -1,0 +1,12 @@
+# Postgres con pgvector para desarrollar en la compu. No es para producción.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+volumes:
+  datos:

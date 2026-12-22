@@ -13,3 +13,8 @@ dev-dist
 linkedin/
 .tmp-zip/
 mochi-extension.zip
+
+# Python (backend del RAG)
+.venv/
+__pycache__/
+.pytest_cache/
