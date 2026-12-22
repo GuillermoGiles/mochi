@@ -45,7 +45,7 @@ qué hay indexado.
 ### Probar la app
 
 Con la sesión iniciada, abrí http://localhost:5173/?demo, que trae apuntes inventados. En **Vos → Buscador
-de apuntes**, activalo y agregá Desarrollo de Software. Después preguntale a Mochi "¿Qué es una clave
+de apuntes**, activalo y agregá Desarrollo de Software y elegí qué archivos entran. Después preguntale a Mochi "¿Qué es una clave
 foránea?": tiene que responder con una cita que abre el PDF en la página. El chat necesita
 `GEMINI_API_KEY`; con `RAG_MODELO=prueba`, los vectores no.
 
@@ -142,6 +142,10 @@ borrar el índice antes.
 - **Borrados**: que un archivo falte en la lista no alcanza. Se pregunta por él: si está en la papelera se
   borra del índice; si Drive responde 404, se borra recién cuando lo repite más de una hora después.
 - **PowerPoint no se indexa**: Mochi lo lee creando una copia temporal en Drive, y el RAG no escribe ahí.
+
+- **Archivos que se dejan afuera**: se eligen en la pantalla y se guardan en la base (`rag.excluidos`, solo el
+  id de Drive), así valen en todos los dispositivos. El backend los rechaza aunque una pestaña vieja los
+  mande, y excluir uno borra lo que ya estaba guardado.
 
 ### Búsqueda
 
