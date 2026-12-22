@@ -155,8 +155,9 @@ borrar el índice antes.
 
 - **Híbrida**: los vectores encuentran la misma idea dicha con otras palabras; el full-text, los términos
   exactos (siglas, nombres, código). Cada una aporta hasta 50 candidatos.
-- **RRF para combinarlas**: suma `1 / (60 + puesto)` de cada lista. Usa los puestos porque los puntajes de
-  una y otra están en escalas distintas. Lo que sale en las dos queda arriba.
+- **Se intercalan**: de cada cuatro lugares, tres son para significado y uno para palabras. De los 8 fragmentos
+  que recibe el asistente, 6 y 2. Antes se combinaban con RRF y la medición mostró que perdía contra la
+  búsqueda por significado sola (ver Evaluación). Usa los puestos porque los puntajes están en escalas distintas.
 - **Alcanza con alguna palabra**: Postgres por defecto las exige todas, y en una pregunta entera eso casi
   nunca se cumple. Se descartan las vacías, incluidas "qué", "cómo" y "cuál" con tilde.
 - **Sin Gemini se busca igual**, solo por palabras, y la respuesta lo avisa (`solo_texto`).
@@ -212,9 +213,12 @@ borrar el índice antes.
   | Otras palabras (11) | Híbrida | 0,36 (4/11) | 0,55 (6/11) | 0,25 |
 
   El asistente recibe 8 fragmentos, por eso también está recall@8.
-- **La híbrida perdió contra la búsqueda por significado sola.** RRF les da el mismo peso a las dos, y la de
+- **La híbrida perdió contra la búsqueda por significado sola.** RRF les daba el mismo peso a las dos, y la de
   palabras acepta cualquier fragmento con alguna palabra de la pregunta: si la pregunta usa otras palabras,
   mete ruido y baja al correcto. Con los términos exactos es al revés, y suma.
+- **Por eso ahora se intercalan** (3 a 1). Con los puestos de esa misma medición se espera recall@5 0,87 (20/23)
+  y recall@8 0,91 (21/23); de 1 cada 3 a 1 cada 8 da lo mismo, así que no depende de ajustar ese número. Es una
+  cuenta sobre las mismas preguntas que mostraron el problema: hay que confirmarla con otra materia.
 - **Similitud del mejor resultado**: de 0,66 a 0,82 cuando la respuesta está, de 0,60 a 0,62 cuando no. No se
   superponen, pero con 6 preguntas sin respuesta es poco para fijar un corte.
 - **Límite**: son 23 preguntas de una sola materia, así que cada una mueve el recall 4 puntos.

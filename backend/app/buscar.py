@@ -1,4 +1,4 @@
-"""Búsqueda híbrida: por significado (vectores) y por palabras (full-text), combinadas con RRF."""
+"""Búsqueda híbrida: por significado (vectores) y por palabras (full-text), intercaladas."""
 
 import logging
 from typing import Literal
@@ -17,9 +17,8 @@ rutas = APIRouter(prefix="/api/rag")
 
 # Cuántos aporta cada búsqueda antes de combinarlas.
 CANDIDATOS = 50
-# Constante de RRF: 60 es la del trabajo original (Cormack y otros, 2009). Cuanto más grande, menos
-# diferencia hay entre salir primero y salir décimo.
-K = 60
+# De cada tantos lugares del resultado, uno es para la búsqueda por palabras y el resto para la de significado.
+CADA = 4
 
 
 class Pregunta(BaseModel):
@@ -38,7 +37,8 @@ class Pregunta(BaseModel):
         return v
 
 
-# Cada búsqueda ordena por su cuenta y RRF suma 1 / (K + puesto). Se usan los puestos y no los puntajes
+# Cada búsqueda ordena por su cuenta y después se intercalan: tres por significado, uno por palabras, y así.
+# Si un fragmento sale en las dos, queda en el mejor de sus lugares. Se usan los puestos y no los puntajes
 # porque la distancia entre vectores y el puntaje de texto están en escalas que no se pueden comparar.
 # Los vectores se comparan solo si son del mismo modelo; las palabras sirven siempre.
 CONSULTA = """
@@ -62,24 +62,25 @@ with visibles as materialized (
   ) t
 ), mejores as (
   select id, v.puesto as puesto_v, v.similitud, t.puesto as puesto_t,
-         coalesce(1.0 / (%(k)s + v.puesto), 0) + coalesce(1.0 / (%(k)s + t.puesto), 0) as puntaje
+         -- Por significado, los lugares 1, 2, 3, 5, 6, 7, 9... y por palabras el 4, el 8, el 12...
+         least(v.puesto + (v.puesto - 1) / (%(cada)s - 1), t.puesto * %(cada)s) as lugar
   from por_vector v full join por_texto t using (id)
-  order by puntaje desc, puesto_v nulls last, id limit %(limite)s
+  order by lugar, id limit %(limite)s
 )
 -- El "lateral ... limit 1" obliga a ir a buscar cada fragmento por su id. Con un join común, Postgres
 -- recorría todos los fragmentos de la persona por cada resultado.
 select f.drive_id, f.nombre, f.materia_id, f.materia, f.pagina_desde, f.pagina_hasta, f.seccion, f.texto,
-       m.puesto_v, m.similitud, m.puesto_t, m.puntaje
+       m.puesto_v, m.similitud, m.puesto_t
 from mejores m cross join lateral (
   select d.drive_id, d.nombre, d.materia_id, d.materia, f.pagina_desde, f.pagina_hasta, f.seccion, f.texto
   from rag.fragmentos f join rag.documentos d on d.id = f.documento_id where f.id = m.id limit 1
 ) f
-order by m.puntaje desc, m.puesto_v nulls last, m.id
+order by m.lugar, m.id
 """
 
 CAMPOS = (
     "drive_id", "nombre", "materia_id", "materia", "pagina_desde", "pagina_hasta", "seccion", "texto",
-    "puesto_vectorial", "similitud", "puesto_texto", "puntaje",
+    "puesto_vectorial", "similitud", "puesto_texto",
 )
 
 
@@ -89,11 +90,11 @@ def consultar(u: str, vector: str | None, palabras: str, materia_id: str | None,
         filas = db.execute(
             CONSULTA,
             {
-                "materia": materia_id, "vector": vector, "receta": receta(), "k": K, "palabras": palabras,
+                "materia": materia_id, "vector": vector, "receta": receta(), "cada": CADA, "palabras": palabras,
                 "candidatos": CANDIDATOS, "limite": limite,
             },
         ).fetchall()
-    return [dict(zip(CAMPOS, f)) | {"puntaje": float(f[-1])} for f in filas]
+    return [dict(zip(CAMPOS, f)) for f in filas]
 
 
 @rutas.post("/buscar")

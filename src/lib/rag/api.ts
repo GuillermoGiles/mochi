@@ -90,7 +90,6 @@ export type Hallazgo = {
   puesto_vectorial: number | null;
   puesto_texto: number | null;
   similitud: number | null;
-  puntaje: number;
 };
 
 // solo_texto: Gemini no respondió y se buscó únicamente por palabras.

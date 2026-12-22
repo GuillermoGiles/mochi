@@ -1,7 +1,6 @@
 import pytest
 
 from backend.app import embeddings, ingesta
-from backend.app.buscar import K
 from backend.app.db import como
 from backend.app.sesion import id_usuario
 from backend.tests.test_ingesta import ana, doc, indexar, subir  # noqa: F401
@@ -51,18 +50,23 @@ def test_encuentra_y_dice_de_donde_sale(apuntes, modo):
     assert (p["puesto_vectorial"], p["puesto_texto"]) == (None if modo == "texto" else 1, None if modo == "vectorial" else 1)
 
 
-def test_puntaje_rrf(apuntes):
-    for x in buscar(apuntes, "clave foránea")["resultados"]:
-        esperado = sum(1 / (K + p) for p in (x["puesto_vectorial"], x["puesto_texto"]) if p)
-        assert x["puntaje"] == pytest.approx(esperado)
-
-
-def test_rrf_premia_a_lo_que_sale_en_las_dos(apuntes, monkeypatch):
-    # Por significado gana "xss"; por palabras solo sale "indices". La combinada pone primero al que está en ambas.
-    vectores = {t: v for t, v in zip("ab", embeddings._pedir([f"title: C1.pdf | text: {XSS}", f"title: C1.pdf | text: {INDICES}"]))}
-    monkeypatch.setattr(embeddings, "de_pregunta", lambda _: [0.7 * a + 0.3 * b for a, b in zip(vectores["a"], vectores["b"])])
-    r = buscar(apuntes, "igualdad")["resultados"]
-    assert [(x["drive_id"], x["puesto_vectorial"], x["puesto_texto"]) for x in r[:2]] == [("indices", 2, 1), ("xss", 1, None)]
+def test_por_significado_va_primero_y_por_palabras_conserva_su_lugar(ana, monkeypatch):  # noqa: F811
+    # Diez apuntes, del más al menos parecido por significado. Solo el último tiene la palabra buscada.
+    for i in range(10):
+        subir(ana, f"d{i}", f"Apunte de relleno para comparar. {'esternocleidomastoideo' if i == 9 else 'nada'}")
+    indexar(ana)
+    with como(id_usuario("ana@test.com")) as db:
+        for i in range(10):
+            v = [1.0, i / 10] + [0.0] * (embeddings.DIMENSIONES - 2)
+            db.execute(
+                "update rag.fragmentos f set embedding = %s::extensions.vector from rag.documentos d where d.id = f.documento_id and d.drive_id = %s",
+                [str(v), f"d{i}"],
+            )
+    monkeypatch.setattr(embeddings, "de_pregunta", lambda _: [1.0] + [0.0] * (embeddings.DIMENSIONES - 1))
+    r = buscar(ana, "esternocleidomastoideo", limite=5)
+    assert ids(r) == ["d0", "d1", "d2", "d9", "d3"]
+    # Si sale en las dos, aparece una sola vez.
+    assert sorted(ids(buscar(ana, "apunte", limite=20))) == [f"d{i}" for i in range(10)]
 
 
 def test_filtro_por_materia(apuntes):
