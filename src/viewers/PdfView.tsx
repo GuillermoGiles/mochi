@@ -16,7 +16,7 @@ type Box = { l: number; t: number; w: number; h: number };
 type PageText = { text: string; segs: { start: number; item: TextItem }[]; vw: number; vh: number };
 type Match = { page: number; boxes: Box[] };
 
-export default function PdfView({ blob, find, onCloseFind }: { blob: Blob; find?: boolean; onCloseFind?: () => void }) {
+export default function PdfView({ blob, ir, find, onCloseFind }: { blob: Blob; ir?: { pagina: number }; find?: boolean; onCloseFind?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const docRef = useRef<PDFDocumentProxy | null>(null);
   const renderObs = useRef<IntersectionObserver | null>(null);
@@ -84,6 +84,11 @@ export default function PdfView({ blob, find, onCloseFind }: { blob: Blob; find?
       texts.current.clear();
     };
   }, [blob]);
+
+  // Al abrirlo desde una cita, va directo a la página.
+  useEffect(() => {
+    if (ir && pages) ref.current?.children[ir.pagina - 1]?.scrollIntoView();
+  }, [ir, pages]);
 
   // Al cambiar el zoom se vuelven a dibujar las páginas con más resolución.
   useEffect(() => {

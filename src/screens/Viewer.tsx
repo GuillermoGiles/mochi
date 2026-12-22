@@ -17,7 +17,7 @@ const DocxView = lazy(() => import('../viewers/DocxView'));
 const SheetView = lazy(() => import('../viewers/SheetView'));
 const ImageView = lazy(() => import('../viewers/ImageView'));
 
-export default function Viewer({ id }: { id: string }) {
+export default function Viewer({ id, ir }: { id: string; ir?: { pagina: number } }) {
   const { tree } = useFacu();
   const toast = useToast();
   const [file, setFile] = useState<DFile | null>(fileCache.get(id) ?? null);
@@ -232,7 +232,7 @@ export default function Viewer({ id }: { id: string }) {
     body = (
       <ErrorBoundary resetKey={id} onClose={closeFile}>
       <Suspense fallback={<Center><Spinner /></Center>}>
-        {(kind === 'pdf' || kind === 'slides') && <PdfView blob={blob} find={finding} onCloseFind={() => setFinding(false)} />}
+        {(kind === 'pdf' || kind === 'slides') && <PdfView blob={blob} ir={ir} find={finding} onCloseFind={() => setFinding(false)} />}
         {kind === 'word' && <DocxView blob={blob} find={finding} onCloseFind={() => setFinding(false)} />}
         {kind === 'excel' && <SheetView blob={blob} />}
       </Suspense>

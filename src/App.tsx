@@ -168,7 +168,7 @@ export default function App() {
             <Home />
           )}
         </Shell>
-        {route.file && <Viewer key={route.file} id={route.file} />}
+        {route.file && <Viewer key={route.file} id={route.file} ir={route.ir} />}
         <MochiBubble route={route} />
         <OfflineBanner onBack={reloadAll} />
       </ToastProvider>
