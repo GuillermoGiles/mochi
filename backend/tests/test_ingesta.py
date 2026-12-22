@@ -184,3 +184,61 @@ def test_limites_y_datos_invalidos(ana, monkeypatch):
 def test_archivo_enorme_entra_en_tiempo(ana):
     r = subir(ana, "f1", *[texto(f"Página {i}", 40) for i in range(1000)])
     assert r["fragmentos"] > 1500 and r["pendientes"] == r["fragmentos"]
+
+
+def excluir(c, excluir=(), incluir=()):
+    return c.post("/api/rag/excluidos", json={"excluir": list(excluir), "incluir": list(incluir)})
+
+
+def excluidos(c):
+    return c.get("/api/rag/documentos", params={"materia_id": "m1"}).json()["excluidos"]
+
+
+def test_excluir_borra_lo_guardado_y_no_deja_volver_a_mandarlo(ana):
+    subir(ana, "f1", texto("Uno"))
+    subir(ana, "f2", texto("Dos"))
+    indexar(ana)
+    assert excluir(ana, ["f1", "f9"]).json() == {"borrados": 1}
+    assert excluir(ana, ["f1"]).status_code == 200  # repetirlo no falla
+    assert set(lista(ana)) == {"f2"} and excluidos(ana) == ["f1", "f9"]
+    r = ana.put("/api/rag/documentos/f1", json=doc(texto("Uno")))
+    assert (r.status_code, r.json()) == (409, {"error": "excluido"})
+    assert set(lista(ana)) == {"f2"} and all("Uno" not in t for t, *_ in fragmentos())
+    # Quitar la materia no olvida lo que se dejó afuera.
+    ana.delete("/api/rag/materias/m1")
+    assert excluidos(ana) == ["f1", "f9"]
+    excluir(ana, incluir=["f1"])
+    assert subir(ana, "f1", texto("Uno"))["estado"] == "pendiente" and excluidos(ana) == ["f9"]
+
+
+def test_excluidos_es_de_cada_uno_y_se_borra_con_el_indice(ana, cliente):
+    beto = cliente("beto")
+    assert excluir(beto, ["f1"]).json() == {"error": "sin_consentimiento"}
+    beto.put("/api/rag/consentimiento", json={"version": 1})
+    subir(ana, "f1", texto("Uno"))
+    assert excluir(beto, ["f1"]).json() == {"borrados": 0}
+    assert set(lista(ana)) == {"f1"} and excluidos(ana) == []
+    excluir(ana, ["f1"])
+    excluir(beto, incluir=["f1"])
+    assert excluidos(ana) == ["f1"]
+    ana.delete("/api/rag/indice")
+    ana.put("/api/rag/consentimiento", json={"version": 1})
+    assert excluidos(ana) == []
+
+
+def test_un_archivo_que_esta_entrando_no_se_cuela_al_excluirlo(ana, admin_url):
+    import threading
+    import time
+
+    u = id_usuario("ana@test.com")
+    respuesta = []
+    with psycopg.connect(admin_url) as otra:
+        # Una exclusión a medio terminar, desde otra pestaña.
+        otra.execute("select from rag.consentimientos where usuario = %s for update", [u])
+        otra.execute("insert into rag.excluidos values (%s, 'f1')", [u])
+        t = threading.Thread(target=lambda: respuesta.append(ana.put("/api/rag/documentos/f1", json=doc(texto("Uno")))))
+        t.start()
+        time.sleep(0.5)
+        assert t.is_alive()
+    t.join(5)
+    assert respuesta[0].status_code == 409 and lista(ana) == {}

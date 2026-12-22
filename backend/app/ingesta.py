@@ -52,8 +52,9 @@ def documentos(u: Usuario, materia_id: str):
             """,
             [receta(), materia_id],
         ).fetchall()
+        excluidos = [i for (i,) in db.execute("select drive_id from rag.excluidos order by 1")]
     campos = ("drive_id", "nombre", "modificado_en", "estado", "paginas_sin_texto", "indexando", "receta_actual", "dudoso")
-    return {"documentos": [dict(zip(campos, f)) for f in filas]}
+    return {"documentos": [dict(zip(campos, f)) for f in filas], "excluidos": excluidos}
 
 
 @rutas.put("/documentos/{drive_id}")
@@ -80,6 +81,9 @@ def guardar(drive_id: Annotated[str, Ruta(pattern=r"^[\w-]{1,200}$")], d: Docume
             """,
             [u, drive_id, d.materia_id, d.materia, normalizar(d.nombre), d.modificado_en, paginas, vacias],
         ).fetchone()
+        # Se mira después de insertar, que espera si justo se está excluyendo (ver excluir): así no se cuela.
+        if db.execute("select 1 from rag.excluidos where drive_id = %s", [drive_id]).fetchone():
+            raise HTTPException(409, "excluido")
 
         if h == hash_viejo:
             # Volvió a la versión que ya está publicada: se descarta la que se estaba armando.
@@ -223,6 +227,26 @@ def faltantes(f: Faltantes, u: Usuario):
             [f.no_encontrados],
         ).rowcount
     return {"borrados": borrados, "por_confirmar": por_confirmar}
+
+
+class Exclusiones(BaseModel):
+    excluir: list[IdDrive] = Field([], max_length=5000)
+    incluir: list[IdDrive] = Field([], max_length=5000)
+
+
+@rutas.post("/excluidos")
+def excluir(e: Exclusiones, u: Usuario):
+    """Deja archivos afuera del buscador y borra lo que hubiera guardado de ellos. Lo que se vuelve a incluir se lee al actualizar."""
+    with como(u) as db:
+        exigir_consentimiento(db)
+        # Frena los archivos que estén entrando en este momento hasta que termine.
+        db.execute("select from rag.consentimientos for update")
+        db.execute("delete from rag.excluidos where drive_id = any(%s)", [e.incluir])
+        db.execute(
+            "insert into rag.excluidos (usuario, drive_id) select %s, unnest(%s::text[]) on conflict do nothing", [u, e.excluir]
+        )
+        borrados = db.execute("delete from rag.documentos where drive_id = any(%s)", [e.excluir]).rowcount
+    return {"borrados": borrados}
 
 
 @rutas.delete("/materias/{materia_id}")
