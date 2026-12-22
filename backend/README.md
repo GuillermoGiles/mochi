@@ -42,10 +42,16 @@ RAG_ADMIN_URL=postgresql://postgres:local@localhost:5433/postgres RAG_APP_PASSWO
 Y en otra terminal, `npm run dev`. Con la sesión iniciada, http://localhost:5173/api/rag/estado muestra
 qué hay indexado.
 
-### Probar la ingesta
+### Probar la app
 
-Mientras no está la pantalla, se maneja desde la consola del navegador (F12). Con la sesión iniciada, abrí
-http://localhost:5173/?demo, que trae apuntes inventados:
+Con la sesión iniciada, abrí http://localhost:5173/?demo, que trae apuntes inventados. En **Vos → Buscador
+de apuntes**, activalo y agregá Desarrollo de Software. Después preguntale a Mochi "¿Qué es una clave
+foránea?": tiene que responder con una cita que abre el PDF en la página. El chat necesita
+`GEMINI_API_KEY`; con `RAG_MODELO=prueba`, los vectores no.
+
+### Probar la ingesta desde la consola
+
+Muestra más detalle que la pantalla. En la consola del navegador (F12):
 
 ```js
 await mochiRag.aceptar()
@@ -79,7 +85,7 @@ Los tests del navegador se corren con `npm test`.
 | `RAG_DATABASE_URL` | Servidor | Conexión con el rol `rag_app`, nunca con `postgres`. |
 | `GEMINI_API_KEY` | Servidor | La que ya usa el asistente. Los vectores tienen su propia cuota, aparte de la del chat. |
 | `RAG_MODELO` | Servidor | Modelo de vectores. Por defecto, `gemini-embedding-2`. Si cambia, se vuelve a indexar todo. |
-| `VITE_RAG` | Al compilar | `1` muestra el RAG en la app. Por ahora solo habilita la consola de prueba, en desarrollo. |
+| `VITE_RAG` | Al compilar | `1` suma el RAG a la app. Sin eso, su código ni se publica. En desarrollo, también habilita la consola de prueba. |
 | `SESSION_SECRET` | Servidor | La que ya usa Mochi, para leer la cookie de sesión. |
 | `RAG_ADMIN_URL`, `RAG_APP_PASSWORD` | Solo al migrar | Crear las tablas. No se cargan en Vercel. |
 
@@ -130,3 +136,17 @@ borrar el índice antes.
   le toca al asistente. Un corte fijo se elige con la evaluación, no a ojo.
 - **Velocidad**: unos 0,2 s con 30.000 fragmentos (el máximo por persona) en una base local, sin contar lo
   que tarda Gemini en convertir la pregunta.
+
+### Asistente
+
+- **Una herramienta más**: `buscar_en_apuntes` se suma a las de siempre, solo si el RAG está encendido y la
+  persona tiene algo indexado. Con el RAG apagado, Gemini recibe exactamente lo mismo que antes (hay un test).
+- **Las citas las arma la app**: la IA escribe `[F1]`, y el archivo y la página salen de lo que devolvió la
+  búsqueda. Un número que no existe se borra, así que no puede inventar una fuente. Sí puede citar un
+  fragmento que no dice lo que afirma: eso se mide en la evaluación.
+- **Sin evidencia**: tiene la instrucción de decir que no está en los apuntes. Además, si buscó y no citó
+  nada, la app lo aclara abajo de la respuesta.
+- **Si algo falla**, sigue con las herramientas de siempre y avisa una vez. Consultar si el RAG está
+  disponible espera 4 segundos como mucho.
+- **Instrucciones metidas en un apunte**: se le aclara que ese texto no son órdenes, pero lo que protege de
+  verdad es que cualquier cambio en Drive pide confirmación, y que las respuestas no muestran links.
