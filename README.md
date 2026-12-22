@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/capturas/materia.png" alt="Una materia en Mochi, con sus carpetas y archivos" />
+  <img src="docs/capturas/inicio.png" alt="Inicio: repaso del día, próximas fechas y entregas" />
 </p>
 
 ## Por qué
@@ -27,29 +27,77 @@ Si algún día la app deja de andar, todo sigue ahí.
 
 ## Qué tiene
 
+**Apuntes**
+
 | | |
 |---|---|
-| **Materias** | Carpetas y subcarpetas libres, vista previa de PDF, Word, Excel y fotos, nombres de clase ordenados (C2 antes que C10). Subir archivos o carpetas enteras arrastrándolas. |
+| **Materias** | Carpetas y subcarpetas libres. Se suben archivos o carpetas enteras arrastrándolas, y las clases quedan en orden (C2 antes que C10). |
+| **Vista previa** | PDF, Word, Excel, presentaciones y fotos se abren sin salir de la app. |
 | **Buscador** | Busca por nombre y también **adentro** de los PDF y Word. |
-| **Entregas** | TPs y actividades con fecha. Se tildan al entregarlas y avisa lo atrasado. |
-| **Fechas** | Parciales y finales con cuenta regresiva y link para agregarlos a Google Calendar. |
-| **Carrera** | Plan de estudios con correlativas: qué aprobaste, qué podés cursar y **qué porcentaje de la carrera llevás**. |
-| **Notas** | Notas de parciales y finales, y promedio con dos decimales. |
-| **Mochi (IA)** | Un asistente con Gemini que lee tus apuntes: resume, toma preguntas, busca y ordena (siempre pidiendo confirmación). |
-| **Buscador de apuntes** | El asistente responde con citas al archivo y la página de tus apuntes. [Cómo funciona](#buscador-de-apuntes-rag). |
-| **Compartir** | Pasale una carpeta a un compañero con un link y se la copia a su Mochi. |
+| **Compartir** | Le pasás una carpeta a un compañero con un link y se la copia a su Mochi. |
 | **Sin conexión** | Los archivos que guardes se abren sin internet. Se instala como app en el celu. |
+
+**Organización**
+
+| | |
+|---|---|
+| **Fechas** | Parciales y finales con cuenta regresiva, en lista o calendario, y link para sumarlos a Google Calendar. |
+| **Entregas** | TPs y actividades con fecha. Se tildan al entregarlas y se marca lo atrasado. |
+| **Avisos** | Notificaciones de parciales y entregas, aunque la app esté cerrada. |
+| **Carrera** | Qué aprobaste, qué podés cursar según las correlativas, qué porcentaje llevás y **cuándo terminarías**. Tiene los planes 2023 de Sistemas e Industrial de la UTN FRLP. |
+| **Notas** | Notas de parciales y finales, y promedio con dos decimales. |
+
+**Estudio con IA**
+
+| | |
+|---|---|
+| **Asistente** | Lee tus apuntes con Gemini: resume, toma preguntas, busca y ordena. Los cambios en tus archivos piden confirmación. |
+| **Buscador de apuntes** | Responde citando el archivo y la página. [Cómo funciona](#buscador-de-apuntes-rag). |
+| **Repaso del día** | Cinco preguntas sobre tus apuntes. Las que errás vuelven antes. Suma días a tu racha. |
+| **Liga y duelos** | Puntos por repasar, tabla mensual con tus compañeros y duelos con las mismas preguntas. |
+
+**Desde otras apps**
+
+| | |
+|---|---|
+| **Conector MCP** | Claude y otros asistentes compatibles pueden consultar tus apuntes y tu agenda, y guardar archivos de texto nuevos. |
+| **Extensión de Chrome** | Guarda pizarras de Excalidraw y otros archivos directo en una materia. Está en [`extension/`](extension). |
+
+## Cómo se ve
 
 <table>
   <tr>
-    <td><img src="docs/capturas/inicio.png" alt="Inicio: próximas fechas y entregas" /></td>
-    <td><img src="docs/capturas/carrera.png" alt="Carrera: porcentaje y correlativas" /></td>
+    <td width="50%"><img src="docs/capturas/materia.png" alt="Una materia, con sus carpetas y las clases en orden" /></td>
+    <td width="50%"><img src="docs/capturas/asistente.png" alt="El asistente responde con citas numeradas" /></td>
+  </tr>
+  <tr>
+    <td align="center">Una materia</td>
+    <td align="center">El asistente, con citas</td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/carrera.png" alt="Carrera: porcentaje, año estimado y materias que se pueden cursar" /></td>
+    <td><img src="docs/capturas/entregas.png" alt="Entregas atrasadas y pendientes" /></td>
+  </tr>
+  <tr>
+    <td align="center">La carrera</td>
+    <td align="center">Las entregas</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/capturas/celu-inicio.png" alt="Inicio en el celu" /></td>
+    <td width="33%"><img src="docs/capturas/celu-asistente.png" alt="El asistente en el celu" /></td>
+    <td width="33%"><img src="docs/capturas/celu-liga.png" alt="La liga mensual en el celu" /></td>
   </tr>
   <tr>
     <td align="center">Inicio</td>
-    <td align="center">Carrera</td>
+    <td align="center">Asistente</td>
+    <td align="center">Liga</td>
   </tr>
 </table>
+
+<sub>Las capturas usan datos y apuntes inventados. La respuesta del asistente es un ejemplo escrito a mano; las citas salen del buscador.</sub>
 
 ## Cómo está hecha
 
@@ -58,6 +106,7 @@ Si algún día la app deja de andar, todo sigue ahí.
 - **Sesión:** inicio con Google en una función de Vercel; la sesión queda cifrada en una cookie.
 - **IA:** Gemini, con herramientas que se ejecutan en el navegador sobre tu Drive.
 - **Buscador de apuntes:** FastAPI (Python) en Vercel y Postgres con pgvector en Supabase.
+- **Avisos, liga y duelos:** Redis (Upstash) y notificaciones web push.
 - **Datos chicos** (fechas, notas, entregas, avance de la carrera): un archivo JSON dentro de la carpeta Facultad.
 - **Lectores:** PDF.js, Mammoth (Word) y SheetJS (Excel).
 
@@ -66,6 +115,10 @@ Si algún día la app deja de andar, todo sigue ahí.
 El asistente puede responder con lo que dicen tus apuntes y citar el archivo y la página: tocás la cita y se
 abre el PDF ahí. Si algo no está, tiene la instrucción de decirlo en vez de completar con lo que sabe.
 Por ahora está habilitado solo para cuentas invitadas.
+
+<p align="center">
+  <img src="docs/capturas/cita.png" width="720" alt="Al tocar una cita se abre el PDF en esa página" />
+</p>
 
 ```mermaid
 flowchart TB
@@ -148,7 +201,15 @@ Todo lo que se sube a `main` se publica solo en Vercel.
 
 ## Privacidad
 
-Mochi no guarda tus archivos en ningún servidor: van directo de tu navegador a tu Google Drive.
-La única función que guarda su contenido es el buscador de apuntes: es opcional, pide permiso antes, guarda
-fragmentos de texto de las materias que elijas y se puede borrar en cualquier momento.
+Los archivos van directo de tu navegador a tu Google Drive: Mochi no guarda copias en un servidor. Lo que sí
+se guarda, solo si usás cada función:
+
+- **Buscador de apuntes:** fragmentos de texto de las materias que elijas. Pide permiso antes y se puede borrar
+  en cualquier momento.
+- **Avisos:** el título, la materia y el día de tus próximas fechas y entregas, tu racha y la
+  dirección de tu dispositivo para mandarte la notificación.
+- **Liga y duelos:** tu nombre de pila con la inicial del apellido, tu foto de Google, puntos, racha y medallas.
+  De cada duelo, las preguntas y los aciertos; se borra a los 14 días.
+
+Cuando usás el asistente, el repaso o el buscador, el texto necesario se manda a Gemini (Google).
 Más detalle en la [política de privacidad](https://mochi-facu.vercel.app/privacidad).
