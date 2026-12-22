@@ -69,6 +69,14 @@ def test_avisa_si_lo_esperado_no_esta_en_el_indice(tmp_path, capsys):
     assert "Clave  Foránea" in capsys.readouterr().err
 
 
+def test_una_respuesta_alternativa_puede_faltar(capsys):
+    e.indexar_demo()
+    cs = [c | {"esperados": [c, CASO]} for c in e.leer(e.DEMO)[:1]]
+    cs[0]["esperados"][0] = cs[0]
+    assert e.comprobar(e.USUARIO_DEMO, cs) == 22
+    assert "a.pdf" in capsys.readouterr().err
+
+
 def test_espera_la_cuota_por_minuto_y_corta_con_la_diaria(monkeypatch):
     esperas = []
     monkeypatch.setattr(e.time, "sleep", esperas.append)

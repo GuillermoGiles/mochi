@@ -103,10 +103,11 @@ def comprobar(u: str, casos: list[dict]) -> int:
     if viejos := {n for n, _, r in filas if r != ingesta.receta()}:
         sys.exit(f"Hay archivos indexados con otro modelo. Actualizá la materia en Mochi: {', '.join(sorted(viejos))}")
     indice = [{"nombre": n, "texto": t} for n, t, _ in filas]
-    faltan = [(c["pregunta"], e) for c in casos for e in c["esperados"] if not any(acierta(r, [e]) for r in indice)]
-    if faltan:
-        for p, e in faltan:
-            print(f"- {p}\n  no está en el índice: «{e['fragmento']}» ({e['archivo']})", file=sys.stderr)
+    faltan = [(c, e) for c in casos for e in c["esperados"] if not any(acierta(r, [e]) for r in indice)]
+    for c, e in faltan:
+        print(f"- {c['pregunta']}\n  no está en el índice: «{e['fragmento']}» ({e['archivo']})", file=sys.stderr)
+    # Las de "tambien" pueden faltar, por ejemplo si ese archivo se dejó afuera: queda la principal.
+    if any(e is c for c, e in faltan):
         sys.exit("Corregí esos renglones, o indexá esos archivos.")
     return len(filas)
 
