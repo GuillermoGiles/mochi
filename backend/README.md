@@ -57,6 +57,17 @@ Tienen que quedar 17 archivos leídos, un PDF escaneado detectado, 2 no soportad
 archivos falsos de la demo). La segunda vez que se indexa, ninguno se vuelve a leer. Sin `?demo` se usan
 tus materias reales. `mochiRag.ayuda()` lista el resto de los comandos.
 
+### Probar la búsqueda
+
+Con la materia ya indexada:
+
+```js
+await mochiRag.buscar('¿Qué es una clave foránea?', 'desarrollo')
+```
+
+Muestra una tabla con el archivo, la página y en qué puesto salió por significado y por palabras. Con
+`RAG_MODELO=prueba` la parte de significado solo cuenta palabras: para juzgar la calidad hace falta Gemini.
+
 Los tests del navegador se corren con `npm test`.
 
 ## Variables
@@ -103,3 +114,19 @@ borrar el índice antes.
 - **Borrados**: que un archivo falte en la lista no alcanza. Se pregunta por él: si está en la papelera se
   borra del índice; si Drive responde 404, se borra recién cuando lo repite más de una hora después.
 - **PowerPoint no se indexa**: Mochi lo lee creando una copia temporal en Drive, y el RAG no escribe ahí.
+
+### Búsqueda
+
+- **Híbrida**: los vectores encuentran la misma idea dicha con otras palabras; el full-text, los términos
+  exactos (siglas, nombres, código). Cada una aporta hasta 50 candidatos.
+- **RRF para combinarlas**: suma `1 / (60 + puesto)` de cada lista. Usa los puestos porque los puntajes de
+  una y otra están en escalas distintas. Lo que sale en las dos queda arriba.
+- **Alcanza con alguna palabra**: Postgres por defecto las exige todas, y en una pregunta entera eso casi
+  nunca se cumple. Se descartan las vacías, incluidas "qué", "cómo" y "cuál" con tilde.
+- **Sin Gemini se busca igual**, solo por palabras, y la respuesta lo avisa (`solo_texto`).
+- **Solo versiones completas** de cada archivo, y solo vectores del modelo actual.
+- **Siempre hay algún resultado por significado**, aunque el tema no esté en los apuntes: es lo más
+  parecido, no necesariamente algo que responda. Por eso se devuelve la similitud, y decidir si alcanza
+  le toca al asistente. Un corte fijo se elige con la evaluación, no a ojo.
+- **Velocidad**: unos 0,2 s con 30.000 fragmentos (el máximo por persona) en una base local, sin contar lo
+  que tarda Gemini en convertir la pregunta.
