@@ -8,6 +8,9 @@ import { applyTheme } from './lib/theme';
 
 applyTheme();
 
+// En la versión publicada esto no existe: el compilador lo saca.
+if (import.meta.env.DEV && import.meta.env.VITE_RAG === '1') import('./lib/rag/consola');
+
 // Si se publicó una versión nueva mientras la app estaba abierta, las partes que se cargan después
 // (como el lector de PDF) ya no existen con el nombre viejo: se recarga una vez para traer la nueva.
 addEventListener('vite:preloadError', (e) => {
